@@ -17,35 +17,28 @@ const MALE_NAMES = [
   'Gary', 'Nicholas', 'Eric', 'Jonathan', 'Stephen', 'Larry', 'Justin', 'Scott', 'Brandon', 'Benjamin',
 ] as const;
 
-const SURNAMES = [
-  'Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Miller', 'Davis', 'Wilson', 'Anderson', 'Taylor',
-  'Thomas', 'Moore', 'Martin', 'Lee', 'Walker', 'Hall', 'Allen', 'Young', 'King', 'Wright',
-  'Scott', 'Green', 'Baker', 'Adams', 'Nelson', 'Hill', 'Campbell', 'Mitchell', 'Roberts', 'Carter',
-  'Parker', 'Evans', 'Edwards', 'Collins', 'Stewart', 'Sanchez', 'Morris', 'Rogers', 'Reed', 'Cook',
-] as const;
-
 const POOLS: Record<Gender, readonly string[]> = { female: FEMALE_NAMES, male: MALE_NAMES };
 
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? '';
+}
+
 export function isNameForGender(name: string, gender: Gender): boolean {
-  const first = name.trim().split(/\s+/)[0];
-  return POOLS[gender].includes(first);
+  return POOLS[gender].includes(firstName(name));
 }
 
 export function createUniqueName(state: WorldState, gender: Gender, usedNames?: Set<string>): string {
-  const used = usedNames ?? new Set(state.inhabitants.map((inhabitant) => inhabitant.name));
+  const used = usedNames ?? new Set(state.inhabitants.map((inhabitant) => firstName(inhabitant.name)));
   const pool = POOLS[gender];
   for (let attempt = 0; attempt < 200; attempt++) {
-    const first = pool[nextInt(state, 0, pool.length - 1)];
-    const last = SURNAMES[nextInt(state, 0, SURNAMES.length - 1)];
-    const name = `${first} ${last}`;
+    const name = pool[nextInt(state, 0, pool.length - 1)];
     if (!used.has(name)) return name;
   }
   const first = pool[nextInt(state, 0, pool.length - 1)];
-  const last = SURNAMES[nextInt(state, 0, SURNAMES.length - 1)];
   let suffix = 2;
-  let name = `${first} ${last}`;
+  let name = first;
   while (used.has(name)) {
-    name = `${first} ${last} ${suffix}`;
+    name = `${first} ${suffix}`;
     suffix++;
   }
   return name;
@@ -54,11 +47,10 @@ export function createUniqueName(state: WorldState, gender: Gender, usedNames?: 
 export function ensureUniqueNames(state: WorldState): void {
   const used = new Set<string>();
   for (const inhabitant of state.inhabitants) {
-    if (
-      !inhabitant.name ||
-      used.has(inhabitant.name) ||
-      !isNameForGender(inhabitant.name, inhabitant.gender)
-    ) {
+    const first = firstName(inhabitant.name);
+    if (first && isNameForGender(first, inhabitant.gender) && !used.has(first)) {
+      inhabitant.name = first;
+    } else {
       inhabitant.name = createUniqueName(state, inhabitant.gender, used);
     }
     used.add(inhabitant.name);

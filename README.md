@@ -32,7 +32,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
 - Marriage requires opposite genders, unrelated partners, and ages 20–29 for new partnerships; established marriages persist until an 80+ couple faces hardship
 - Inhabitants age, spread infections, and die from illness after 80; younger people can recover from infections.
-- Settlements build and upgrade towers as their population grows, and every inhabitant receives a unique, gender-appropriate name.
+- Settlements build and upgrade towers as their population grows, and every inhabitant receives a unique, gender-appropriate first name.
 - Type a thought such as `eat`, `work`, `sleep`, `marry`, `marry with <name>`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
