@@ -54,6 +54,7 @@ export function buildTerrainGeometry(world: WorldState): THREE.BufferGeometry {
         x, corner(x, z + 1), z + 1,
       );
       color.set(TYPE_COLORS[tile.type]);
+      color.offsetHSL(0, 0, (tile.height - 0.5) * 0.08);
       for (let i = 0; i < 4; i++) colors.push(color.r, color.g, color.b);
       indices.push(v, v + 2, v + 1, v, v + 3, v + 2);
       v += 4;

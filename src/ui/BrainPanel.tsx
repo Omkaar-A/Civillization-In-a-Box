@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import type { SimHost } from '../app/SimHost';
 import type { Inhabitant } from '../simulation/types';
+import { DialogueBox } from './DialogueBox';
 
 export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabitant; onClose: () => void }) {
   const [prompt, setPrompt] = useState('');
   const thinking = inh.thoughtTimer > 0;
+  const dialogue = host.world.activeDialogue?.playerId === inh.id ? host.world.activeDialogue : null;
+  const npc = dialogue ? host.world.inhabitants[dialogue.npcId] : null;
 
   return (
     <div className="brain-panel">
@@ -17,7 +20,9 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
         {thinking ? 'Thinking…' : inh.lastThought || (inh.playerControlled ? 'Manual control active' : 'Autonomous')}
       </div>
       {inh.thought && <div className="thought-quote">“{inh.thought}”</div>}
-      <form
+      {dialogue && npc && <DialogueBox host={host} player={inh} npc={npc} dialogue={dialogue} />}
+      {!dialogue && (
+        <form
         className="thought-form"
         onSubmit={(event) => {
           event.preventDefault();
@@ -34,7 +39,8 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
           disabled={!inh.alive}
         />
         <button type="submit" disabled={!inh.alive || !prompt.trim()}>Think</button>
-      </form>
+        </form>
+      )}
       <div className="body-controls">
         <span>Body control</span>
         <div className="direction-pad">

@@ -17,7 +17,7 @@ function relationship(inhabitant: Inhabitant, id: number): { id: number; affinit
   return entry;
 }
 
-function adjustAffinity(first: Inhabitant, second: Inhabitant, amount: number): void {
+export function adjustAffinity(first: Inhabitant, second: Inhabitant, amount: number): void {
   relationship(first, second.id).affinity = clamp(relationship(first, second.id).affinity + amount, 0, 100);
   relationship(second, first.id).affinity = clamp(relationship(second, first.id).affinity + amount, 0, 100);
 }

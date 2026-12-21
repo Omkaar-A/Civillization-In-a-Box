@@ -1,5 +1,6 @@
 import { MANUAL_NUDGE_TICKS, TICK_MS, TICKS_PER_DAY } from '../simulation/constants';
 import { createWorld, stepWorld } from '../simulation/engine';
+import { answerDialogue as answerDialogueInWorld } from '../simulation/dialogue';
 import { beginThought, releaseControl as releaseInhabitantControl, setManualDirection, stopManual } from '../simulation/mind';
 import { deleteSave, loadGame, renameSave, saveGame } from '../simulation/save';
 import { setSettlementPriority } from '../simulation/settlement';
@@ -58,6 +59,11 @@ export class SimHost {
   }
 
   enterMind(id: number): void {
+    if (this.selectedId !== null && this.selectedId !== id) {
+      const previous = this.world.inhabitants[this.selectedId];
+      if (previous?.playerControlled) releaseInhabitantControl(previous);
+      if (this.world.activeDialogue?.playerId === this.selectedId) this.world.activeDialogue = null;
+    }
     this.selectedId = id;
     this.mindOpen = true;
     this.emit();
@@ -96,6 +102,18 @@ export class SimHost {
       releaseInhabitantControl(inhabitant);
       inhabitant.action = 'wandering';
     }
+    if (this.world.activeDialogue?.playerId === this.selectedId) this.world.activeDialogue = null;
+    this.emit();
+  }
+
+  answerDialogue(response: string): boolean {
+    const answered = answerDialogueInWorld(this.world, response);
+    this.emit();
+    return answered;
+  }
+
+  closeDialogue(): void {
+    this.world.activeDialogue = null;
     this.emit();
   }
 

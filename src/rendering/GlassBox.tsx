@@ -24,9 +24,14 @@ export function GlassBox({ width, height }: { width: number; height: number }) {
         <meshPhysicalMaterial
           color="#cfe8ff"
           transparent
-          opacity={0.07}
-          roughness={0.08}
+          opacity={0.1}
+          roughness={0.05}
           metalness={0}
+          transmission={0.35}
+          thickness={0.4}
+          ior={1.5}
+          clearcoat={1}
+          clearcoatRoughness={0.08}
           side={THREE.DoubleSide}
           depthWrite={false}
         />

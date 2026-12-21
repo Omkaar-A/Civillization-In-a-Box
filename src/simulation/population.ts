@@ -428,6 +428,16 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     if (inh.thoughtTimer === 0) applyThought(state, inh);
     return;
   }
+  if (
+    state.activeDialogue &&
+    !state.activeDialogue.answer &&
+    state.activeDialogue.npcId === inh.id &&
+    !inh.playerControlled
+  ) {
+    inh.action = 'idle';
+    inh.path = null;
+    return;
+  }
   if (inh.playerControlled) {
     updateManualControl(state, inh);
     return;

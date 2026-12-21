@@ -93,8 +93,26 @@ export function Vegetation({ host }: { host: SimHost }) {
     () => makeItems(host.world, sampleHeight, (tile) => tile.type === 'rock'),
     [host.world, sampleHeight],
   );
+  const trunks = useMemo(
+    () => trees.map((item) => ({ ...item, y: item.y + 0.25 * item.scale, scale: item.scale * 0.7 })),
+    [trees],
+  );
+  const canopies = useMemo(
+    () => trees.map((item) => ({ ...item, y: item.y + 0.65 * item.scale })),
+    [trees],
+  );
+  const plantItems = useMemo(
+    () => plants.map((item) => ({ ...item, y: item.y + 0.12 * item.scale })),
+    [plants],
+  );
+  const rockItems = useMemo(
+    () => rocks.map((item) => ({ ...item, y: item.y + 0.15 * item.scale })),
+    [rocks],
+  );
   const treeGeometry = useMemo(() => new THREE.ConeGeometry(0.25, 0.65, 6), []);
   const treeMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3f7a33', roughness: 0.9 }), []);
+  const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.06, 0.08, 0.5, 6), []);
+  const trunkMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5d4632', roughness: 1 }), []);
   const plantGeometry = useMemo(() => new THREE.SphereGeometry(0.12, 6, 6), []);
   const plantMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8bc48b', roughness: 0.9 }), []);
   const rockGeometry = useMemo(() => new THREE.DodecahedronGeometry(0.22, 0), []);
@@ -102,9 +120,10 @@ export function Vegetation({ host }: { host: SimHost }) {
 
   return (
     <group>
-      <InstancedItems items={trees} geometry={treeGeometry} material={treeMaterial} castShadow />
-      <InstancedItems items={plants} geometry={plantGeometry} material={plantMaterial} />
-      <InstancedItems items={rocks} geometry={rockGeometry} material={rockMaterial} castShadow />
+      <InstancedItems items={trunks} geometry={trunkGeometry} material={trunkMaterial} castShadow />
+      <InstancedItems items={canopies} geometry={treeGeometry} material={treeMaterial} castShadow />
+      <InstancedItems items={plantItems} geometry={plantGeometry} material={plantMaterial} />
+      <InstancedItems items={rockItems} geometry={rockGeometry} material={rockMaterial} castShadow />
     </group>
   );
 }

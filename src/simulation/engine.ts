@@ -5,6 +5,7 @@ import {
   WORLD_VERSION,
 } from './constants';
 import { updateEconomy } from './economy';
+import { updateDialogue } from './dialogue';
 import { updateGrowth } from './growth';
 import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
@@ -36,6 +37,8 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
     events: [],
     nextEventId: 0,
     history: [],
+    activeDialogue: null,
+    nextInteractionTick: 0,
     stats: {
       foodEaten: 0,
       waterDrunk: 0,
@@ -115,5 +118,6 @@ export function stepWorld(state: WorldState): void {
   updateGrowth(state);
   updateTechnology(state);
   updateSociety(state);
+  updateDialogue(state);
   updateHistory(state);
 }

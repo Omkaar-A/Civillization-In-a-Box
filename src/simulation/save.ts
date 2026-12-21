@@ -64,6 +64,8 @@ export function normalizeWorld(state: WorldState): WorldState {
   state.events ??= [];
   state.nextEventId ??= state.events.length;
   state.history ??= [];
+  state.activeDialogue ??= null;
+  state.nextInteractionTick ??= 0;
   state.settlements ??= [];
   state.buildings ??= [];
 
