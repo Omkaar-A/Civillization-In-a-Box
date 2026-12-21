@@ -9,8 +9,10 @@ import { updateGrowth } from './growth';
 import { createInhabitant, stepInhabitant } from './population';
 import { nextInt } from './rng';
 import { assignJobs, createSettlement, updateSettlements } from './settlement';
+import { updateSociety } from './society';
 import { generateTiles } from './terrain';
 import { isNight } from './time';
+import { updateTechnology } from './technology';
 import type { WorldState } from './types';
 
 export function createWorld(seed: number, width = 32, height = 32, population = 6): WorldState {
@@ -29,6 +31,9 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
     jobsDirty: false,
     nextSettlementId: 0,
     nextBuildingId: 0,
+    technology: { research: 0, discovered: [] },
+    events: [],
+    nextEventId: 0,
     stats: {
       foodEaten: 0,
       waterDrunk: 0,
@@ -43,6 +48,8 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
       births: 0,
       transportVolume: 0,
       tradeVolume: 0,
+      celebrations: 0,
+      technologiesDiscovered: 0,
     },
   };
   state.tiles = generateTiles(width, height, state);
@@ -103,4 +110,6 @@ export function stepWorld(state: WorldState): void {
   }
   updateEconomy(state);
   updateGrowth(state);
+  updateTechnology(state);
+  updateSociety(state);
 }

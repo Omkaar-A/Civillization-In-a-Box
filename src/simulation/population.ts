@@ -9,6 +9,7 @@ import {
   NEED_DECAY,
   REST_PER_TICK,
   SLEEP_NEED_DECAY,
+  STUDY_TICKS,
   WORK_TICKS,
   YEAR_TICKS,
 } from './constants';
@@ -95,6 +96,9 @@ export function createInhabitant(
     manualMove: null,
     manualTarget: null,
     manualTimer: 0,
+    relationships: [],
+    partnerId: null,
+    education: child ? 0 : 10 + nextFloat(state) * 20,
   };
 }
 
@@ -115,6 +119,13 @@ function startWorking(inh: Inhabitant, tileIndex: number): void {
   inh.action = 'working';
   inh.workTile = tileIndex;
   inh.actionTimer = WORK_TICKS;
+  inh.path = null;
+}
+
+function startStudying(inh: Inhabitant, tileIndex: number): void {
+  inh.action = 'studying';
+  inh.workTile = tileIndex;
+  inh.actionTimer = STUDY_TICKS;
   inh.path = null;
 }
 
@@ -215,7 +226,8 @@ function workTarget(state: WorldState, inh: Inhabitant): number {
     case 'farmer':
     case 'artisan':
     case 'energyWorker':
-    case 'miner': {
+    case 'miner':
+    case 'scholar': {
       const building = getBuilding(state, inh.workBuildingId);
       if (building?.complete && building.settlementId === settlement.id) return building.tileIndex;
       return -1;
@@ -254,6 +266,52 @@ function ensureWork(state: WorldState, inh: Inhabitant): void {
   inh.action = 'seekingWork';
 }
 
+function schoolTarget(state: WorldState, inh: Inhabitant): number {
+  const settlement = getSettlement(state, inh.settlementId);
+  if (!settlement) return -1;
+  let best = -1;
+  let bestDistance = Infinity;
+  for (const building of state.buildings) {
+    if (building.settlementId !== settlement.id || building.type !== 'school' || !building.complete) continue;
+    const x = building.tileIndex % state.width;
+    const z = Math.floor(building.tileIndex / state.width);
+    const distance = (x + 0.5 - inh.x) ** 2 + (z + 0.5 - inh.z) ** 2;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = building.tileIndex;
+    }
+  }
+  return best;
+}
+
+function ensureStudy(state: WorldState, inh: Inhabitant): void {
+  if (inh.action === 'seekingStudy' && inh.path && inh.pathIndex < inh.path.length) return;
+  const target = schoolTarget(state, inh);
+  if (target < 0) {
+    ensureWander(state, inh);
+    return;
+  }
+  const tx = target % state.width;
+  const tz = Math.floor(target / state.width);
+  if (Math.floor(inh.x) === tx && Math.floor(inh.z) === tz) {
+    startStudying(inh, target);
+    return;
+  }
+  const path = findPath(state.tiles, state.width, state.height, inh, { x: tx + 0.5, z: tz + 0.5 });
+  if (!path) {
+    ensureWander(state, inh);
+    return;
+  }
+  if (path.length === 0) {
+    startStudying(inh, target);
+    return;
+  }
+  inh.path = path;
+  inh.pathIndex = 0;
+  inh.targetTile = target;
+  inh.action = 'seekingStudy';
+}
+
 function arrive(state: WorldState, inh: Inhabitant): void {
   inh.path = null;
   inh.pathIndex = 0;
@@ -268,6 +326,8 @@ function arrive(state: WorldState, inh: Inhabitant): void {
     startDrinking(inh);
   } else if (inh.action === 'seekingWork') {
     startWorking(inh, inh.targetTile);
+  } else if (inh.action === 'seekingStudy') {
+    startStudying(inh, inh.targetTile);
   } else {
     inh.action = 'idle';
     inh.actionTimer = nextInt(state, 2, 6);
@@ -288,10 +348,21 @@ function decide(state: WorldState, inh: Inhabitant): void {
     inh.path = null;
     return;
   }
-  if (inh.action === 'seekingWork') {
+  if (inh.action === 'seekingWork' || inh.action === 'seekingStudy') {
     if (inh.path && inh.pathIndex < inh.path.length) return;
     inh.action = 'wandering';
     inh.path = null;
+    return;
+  }
+  if (
+    inh.occupation === 'child' &&
+    inh.ageYears >= 6 &&
+    inh.ageYears < MATURITY_AGE &&
+    inh.education < 100 &&
+    !isNight(state) &&
+    schoolTarget(state, inh) >= 0
+  ) {
+    ensureStudy(state, inh);
     return;
   }
   if (inh.ageYears >= MATURITY_AGE && inh.occupation !== 'none' && inh.occupation !== 'child') {
@@ -422,6 +493,17 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
       if (--inh.actionTimer <= 0) inh.action = 'wandering';
       return;
     }
+    case 'studying': {
+      if (isNight(state) || inh.needs.food < 20 || inh.needs.water < 20 || inh.needs.rest < 20) {
+        inh.action = 'wandering';
+        return;
+      }
+      if (--inh.actionTimer <= 0) {
+        inh.education = clamp(inh.education + 2, 0, 100);
+        inh.actionTimer = STUDY_TICKS;
+      }
+      return;
+    }
     default:
       break;
   }
@@ -431,7 +513,8 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     inh.action === 'wandering' ||
     inh.action === 'seekingFood' ||
     inh.action === 'seekingWater' ||
-    inh.action === 'seekingWork'
+    inh.action === 'seekingWork' ||
+    inh.action === 'seekingStudy'
   ) {
     move(state, inh);
   }

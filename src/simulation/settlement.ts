@@ -4,8 +4,10 @@ import {
   INITIAL_RESOURCES,
   MATURITY_AGE,
 } from './constants';
+import { recordEvent } from './events';
 import { isWalkable } from './pathfinding';
 import { nextFloat, pick } from './rng';
+import { hasTechnology } from './technology';
 import type {
   Building,
   BuildingType,
@@ -24,12 +26,25 @@ interface JobAssignment {
 }
 
 export function createSettlement(state: WorldState, tileIndex: number): Settlement {
+  const name = pick(state, SETTLEMENT_NAMES);
+  const tile = state.tiles[tileIndex];
+  const tradition =
+    tile.type === 'forest'
+      ? 'Grove Keepers'
+      : tile.type === 'rock'
+        ? 'Stone Wardens'
+        : tile.type === 'sand'
+          ? 'Tide Callers'
+          : 'Hearth Keepers';
   const settlement: Settlement = {
     id: state.nextSettlementId++,
-    name: pick(state, SETTLEMENT_NAMES),
+    name,
     tileIndex,
     stockpile: { ...INITIAL_RESOURCES },
     priority: 'balanced',
+    culture: { tradition, cohesion: 60, celebrations: 0 },
+    leaderId: null,
+    happiness: 70,
   };
   state.settlements.push(settlement);
   state.buildings.push({
@@ -40,6 +55,7 @@ export function createSettlement(state: WorldState, tileIndex: number): Settleme
     progress: 0,
     complete: true,
   });
+  recordEvent(state, 'foundation', 'Settlement founded', `${name} was founded with the ${tradition} tradition.`, settlement.id);
   return settlement;
 }
 
@@ -130,12 +146,15 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
   if (!type && population >= 8 && !has('workshop') && canAfford(resources, BUILDING_DEFS.workshop.materials)) {
     type = 'workshop';
   }
-  if (!type && !has('energyPlant') && resources.minerals >= 4 && canAfford(resources, BUILDING_DEFS.energyPlant.materials)) {
+  if (!type && population >= 10 && hasTechnology(state, 'writing') && !has('school') && canAfford(resources, BUILDING_DEFS.school.materials)) {
+    type = 'school';
+  }
+  if (!type && hasTechnology(state, 'metallurgy') && !has('energyPlant') && resources.minerals >= 4 && canAfford(resources, BUILDING_DEFS.energyPlant.materials)) {
     type = 'energyPlant';
   }
   if (!type && !has('farm') && resources.food < population * 3) type = 'farm';
   if (!type && !has('lumberCamp') && resources.wood < 10) type = 'lumberCamp';
-  if (!type && population >= 12 && !has('mine') && canAfford(resources, BUILDING_DEFS.mine.materials)) type = 'mine';
+  if (!type && hasTechnology(state, 'metallurgy') && population >= 12 && !has('mine') && canAfford(resources, BUILDING_DEFS.mine.materials)) type = 'mine';
   if (!type || !canAfford(resources, BUILDING_DEFS[type].materials)) return;
 
   const tileIndex = findBuildingTile(state, settlement);
@@ -167,6 +186,17 @@ export function assignJobs(state: WorldState): void {
       }
     }
     const adults = members.filter((member) => member.ageYears >= MATURITY_AGE);
+    let leader: Inhabitant | null = null;
+    let bestScore = -1;
+    for (const adult of adults) {
+      const score = adult.personality.sociability + adult.personality.diligence + adult.skill / 100;
+      if (score > bestScore) {
+        bestScore = score;
+        leader = adult;
+      }
+    }
+    settlement.leaderId = leader?.id ?? null;
+    const workers = adults.filter((adult) => adult.id !== leader?.id);
     const sites = state.buildings.filter(
       (building) => building.settlementId === settlement.id && !building.complete,
     );
@@ -175,6 +205,7 @@ export function assignJobs(state: WorldState): void {
     const mines = completeBuildings(state, settlement.id, 'mine');
     const workshops = completeBuildings(state, settlement.id, 'workshop');
     const energyPlants = completeBuildings(state, settlement.id, 'energyPlant');
+    const schools = completeBuildings(state, settlement.id, 'school');
     const assignments: JobAssignment[] = [];
     const add = (
       occupation: Inhabitant['occupation'],
@@ -184,21 +215,38 @@ export function assignJobs(state: WorldState): void {
       for (let i = 0; i < count; i++) assignments.push({ occupation, buildingId });
     };
 
-    if (sites.length > 0 && adults.length > 0) {
-      add('builder', Math.max(1, Math.floor(adults.length * 0.25)), sites[0].id);
+    if (sites.length > 0 && workers.length > 0) {
+      add('builder', Math.max(1, Math.floor(workers.length * 0.25)), sites[0].id);
     }
     const foodFactor = settlement.priority === 'food' ? 1.5 : 1;
     const woodFactor = settlement.priority === 'wood' ? 1.5 : 1;
     const industryFactor = settlement.priority === 'industry' ? 2 : 1;
-    add('forager', Math.max(1, Math.floor(adults.length * 0.25 * foodFactor)));
-    add('woodcutter', Math.max(1, Math.floor(adults.length * 0.2 * woodFactor)));
+    add('forager', Math.max(1, Math.floor(workers.length * 0.25 * foodFactor)));
+    add('woodcutter', Math.max(1, Math.floor(workers.length * 0.2 * woodFactor)));
     add('farmer', farms.length * 2 * foodFactor, farms[0]?.id ?? -1);
     add('miner', (quarries.length + mines.length * 2) * industryFactor, quarries[0]?.id ?? mines[0]?.id ?? -1);
     add('artisan', workshops.length * 2 * industryFactor, workshops[0]?.id ?? -1);
     add('energyWorker', energyPlants.length, energyPlants[0]?.id ?? -1);
+    if (schools.length > 0) add('scholar', schools.length * 2, schools[0].id);
+    else if (workers.length >= 3) {
+      const camp = state.buildings.find(
+        (building) => building.settlementId === settlement.id && building.type === 'camp' && building.complete,
+      );
+      add('scholar', 1, camp?.id ?? -1);
+    }
 
-    adults.forEach((inhabitant, index) => {
+    if (leader) {
+      if (leader.occupation !== 'leader') {
+        leader.action = 'wandering';
+        leader.path = null;
+        leader.workTile = -1;
+      }
+      leader.occupation = 'leader';
+      leader.workBuildingId = -1;
+    }
+    workers.forEach((inhabitant, index) => {
       const assignment = assignments[index] ?? { occupation: 'none' as const, buildingId: -1 };
+      const previousOccupation = inhabitant.occupation;
       if (inhabitant.occupation !== assignment.occupation || inhabitant.workBuildingId !== assignment.buildingId) {
         inhabitant.action = 'wandering';
         inhabitant.path = null;
@@ -206,6 +254,9 @@ export function assignJobs(state: WorldState): void {
       }
       inhabitant.occupation = assignment.occupation;
       inhabitant.workBuildingId = assignment.buildingId;
+      if (previousOccupation === 'child' && assignment.occupation !== 'child') {
+        inhabitant.skill = Math.max(inhabitant.skill, inhabitant.education * 0.5);
+      }
     });
   }
   state.jobsDirty = false;

@@ -1,6 +1,6 @@
 import type { BuildingType, Needs, Resources } from './types';
 
-export const WORLD_VERSION = 2;
+export const WORLD_VERSION = 3;
 
 export const TICKS_PER_DAY = 144;
 export const SIM_MINUTES_PER_TICK = 10;
@@ -35,6 +35,9 @@ export const BIRTH_INTERVAL = TICKS_PER_DAY * 3;
 export const THINK_TICKS = 4;
 export const MANUAL_NUDGE_TICKS = 4;
 export const MANUAL_WALK_TICKS = 20;
+export const SOCIETY_INTERVAL = 24;
+export const CELEBRATION_INTERVAL = TICKS_PER_DAY * 7;
+export const STUDY_TICKS = 4;
 
 export const INITIAL_RESOURCES: Resources = {
   food: 20,
@@ -62,4 +65,5 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDefinition> = {
   mine: { name: 'Mine', materials: { wood: 8, stone: 6 }, work: 32, housing: 0 },
   workshop: { name: 'Workshop', materials: { wood: 10, stone: 4 }, work: 28, housing: 0 },
   energyPlant: { name: 'Energy plant', materials: { wood: 8, stone: 10 }, work: 36, housing: 0 },
+  school: { name: 'School', materials: { wood: 10, stone: 4 }, work: 28, housing: 0 },
 };

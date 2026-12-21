@@ -456,3 +456,65 @@ button.close {
   background: #4b3566;
   border-color: #c4a7ff;
 }
+
+.settlement-culture {
+  color: #9fb7c9;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.tech-list,
+.event-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tech-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+  padding: 5px 7px;
+}
+
+.tech-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tech-row strong {
+  font-size: 12px;
+}
+
+.tech-row span {
+  color: #9fb7c9;
+  font-size: 10px;
+}
+
+.tech-row button {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+}
+
+.event strong {
+  font-size: 11px;
+  color: #dff1ff;
+}
+
+.event span {
+  font-size: 10px;
+  color: #9fb7c9;
+}

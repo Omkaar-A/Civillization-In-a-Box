@@ -22,7 +22,9 @@ export type Occupation =
   | 'miner'
   | 'builder'
   | 'artisan'
-  | 'energyWorker';
+  | 'energyWorker'
+  | 'scholar'
+  | 'leader';
 
 export type BuildingType =
   | 'camp'
@@ -32,7 +34,8 @@ export type BuildingType =
   | 'quarry'
   | 'mine'
   | 'workshop'
-  | 'energyPlant';
+  | 'energyPlant'
+  | 'school';
 
 export type SettlementPriority = 'balanced' | 'food' | 'wood' | 'industry';
 
@@ -61,6 +64,37 @@ export interface Settlement {
   tileIndex: number;
   stockpile: Resources;
   priority: SettlementPriority;
+  culture: Culture;
+  leaderId: number | null;
+  happiness: number;
+}
+
+export interface Relationship {
+  id: number;
+  affinity: number;
+}
+
+export interface Culture {
+  tradition: string;
+  cohesion: number;
+  celebrations: number;
+}
+
+export type TechnologyId = 'agriculture' | 'masonry' | 'writing' | 'metallurgy' | 'industry';
+
+export interface TechnologyState {
+  research: number;
+  discovered: TechnologyId[];
+}
+
+export interface HistoricalEvent {
+  id: number;
+  tick: number;
+  day: number;
+  type: string;
+  title: string;
+  description: string;
+  settlementId?: number;
 }
 
 export type InhabitantAction =
@@ -73,7 +107,9 @@ export type InhabitantAction =
   | 'sleeping'
   | 'seekingWork'
   | 'working'
-  | 'thinking';
+  | 'thinking'
+  | 'seekingStudy'
+  | 'studying';
 
 export interface Personality {
   sociability: number;
@@ -114,6 +150,9 @@ export interface Inhabitant {
   manualMove: { x: number; z: number } | null;
   manualTarget: { x: number; z: number } | null;
   manualTimer: number;
+  relationships: Relationship[];
+  partnerId: number | null;
+  education: number;
 }
 
 export interface WorldStats {
@@ -130,6 +169,8 @@ export interface WorldStats {
   births: number;
   transportVolume: number;
   tradeVolume: number;
+  celebrations: number;
+  technologiesDiscovered: number;
 }
 
 export interface WorldState {
@@ -147,5 +188,8 @@ export interface WorldState {
   jobsDirty: boolean;
   nextSettlementId: number;
   nextBuildingId: number;
+  technology: TechnologyState;
+  events: HistoricalEvent[];
+  nextEventId: number;
   stats: WorldStats;
 }

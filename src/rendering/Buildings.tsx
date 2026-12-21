@@ -138,6 +138,19 @@ function CompleteBuilding({ type }: { type: BuildingType }) {
           </mesh>
         </group>
       );
+    case 'school':
+      return (
+        <group>
+          <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.9, 0.6, 0.75]} />
+            <meshStandardMaterial color="#c4a7ff" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.75, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[0.7, 0.35, 4]} />
+            <meshStandardMaterial color="#6d5a8c" roughness={0.8} />
+          </mesh>
+        </group>
+      );
     case 'energyPlant':
       return (
         <group>

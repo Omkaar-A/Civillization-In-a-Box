@@ -77,6 +77,8 @@ describe('phase 2 civilization systems', () => {
       inhabitant.health = 100;
       inhabitant.needs = { food: 100, water: 100, rest: 100 };
     }
+    state.inhabitants[0].partnerId = 1;
+    state.inhabitants[1].partnerId = 0;
     state.tick = BIRTH_INTERVAL;
 
     updateGrowth(state);

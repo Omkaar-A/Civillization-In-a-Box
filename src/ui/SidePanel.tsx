@@ -3,6 +3,7 @@ import { useHostVersion } from '../app/hooks';
 import { ACTION_LABELS, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
 import { BrainPanel } from './BrainPanel';
 import { housingCapacity, settlementMembers } from '../simulation/settlement';
+import { canDiscoverTechnology, TECHNOLOGIES, TECHNOLOGY_ORDER } from '../simulation/technology';
 import type { Inhabitant, Needs, Resources, SettlementPriority } from '../simulation/types';
 
 function NeedBar({ label, value, className }: { label: string; value: number; className: string }) {
@@ -39,6 +40,7 @@ function SelectedDetail({
   onEnter: () => void;
 }) {
   const settlement = host.world.settlements.find((item) => item.id === inh.settlementId);
+  const partner = inh.partnerId === null ? null : host.world.inhabitants[inh.partnerId];
   return (
     <div className="detail">
       <div className="detail-header">
@@ -53,6 +55,9 @@ function SelectedDetail({
             {OCCUPATION_LABELS[inh.occupation]} · Skill {Math.round(inh.skill)} · Age {inh.ageYears.toFixed(1)}
           </div>
           <div className="detail-row">{settlement?.name ?? 'Unaffiliated'}</div>
+          <div className="detail-row">
+            Education {Math.round(inh.education)}% · Partner {partner?.name ?? 'None'}
+          </div>
           <NeedBar label="Health" value={inh.health} className="rest" />
           <NeedBar label="Food" value={inh.needs.food} className="food" />
           <NeedBar label="Water" value={inh.needs.water} className="water" />
@@ -114,6 +119,8 @@ export function SidePanel({ host }: { host: SimHost }) {
         <div><span>Environment</span><strong>{Math.round(world.environmentHealth)}%</strong></div>
         <div><span>Births</span><strong>{world.stats.births}</strong></div>
         <div><span>Buildings</span><strong>{world.buildings.filter((building) => building.complete).length}</strong></div>
+        <div><span>Technologies</span><strong>{world.technology.discovered.length}</strong></div>
+        <div><span>Celebrations</span><strong>{world.stats.celebrations}</strong></div>
       </div>
 
       <h3>Resources</h3>
@@ -123,6 +130,27 @@ export function SidePanel({ host }: { host: SimHost }) {
         ))}
       </div>
 
+      <h3>Technology</h3>
+      <div className="detail-row">Research {Math.floor(world.technology.research)}</div>
+      <div className="tech-list">
+        {TECHNOLOGY_ORDER.map((id) => {
+          const definition = TECHNOLOGIES[id];
+          const discovered = world.technology.discovered.includes(id);
+          const available = canDiscoverTechnology(world, id);
+          return (
+            <div className="tech-row" key={id}>
+              <div>
+                <strong>{definition.name}</strong>
+                <span>{discovered ? 'Discovered' : `${definition.cost} research · ${definition.description}`}</span>
+              </div>
+              {!discovered && (
+                <button disabled={!available} onClick={() => host.unlockTechnology(id)}>Unlock</button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
       <h3>Settlements</h3>
       <div className="settlement-list">
         {world.settlements.map((settlement) => {
@@ -130,11 +158,16 @@ export function SidePanel({ host }: { host: SimHost }) {
           const complete = world.buildings.filter(
             (building) => building.settlementId === settlement.id && building.complete,
           ).length;
+          const leader = settlement.leaderId === null ? null : world.inhabitants[settlement.leaderId];
           return (
             <div className="settlement" key={settlement.id}>
               <div className="settlement-header">
                 <strong>{settlement.name}</strong>
                 <span>{members.length} people · {complete} buildings</span>
+              </div>
+              <div className="settlement-culture">
+                {leader ? `Leader: ${leader.name}` : 'No leader'} · {settlement.culture.tradition} · Cohesion{' '}
+                {Math.round(settlement.culture.cohesion)} · Happiness {Math.round(settlement.happiness)}
               </div>
               <div className="priority-buttons">
                 {PRIORITIES.map((priority) => (
@@ -150,6 +183,17 @@ export function SidePanel({ host }: { host: SimHost }) {
             </div>
           );
         })}
+      </div>
+
+      <h3>History</h3>
+      <div className="event-list">
+        {world.events.slice(-8).reverse().map((event) => (
+          <div className="event" key={event.id}>
+            <strong>Day {event.day}: {event.title}</strong>
+            <span>{event.description}</span>
+          </div>
+        ))}
+        {world.events.length === 0 && <div className="detail-row">No historical events yet.</div>}
       </div>
 
       <h3>Inhabitants</h3>

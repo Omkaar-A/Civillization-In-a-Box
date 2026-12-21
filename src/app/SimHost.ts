@@ -3,7 +3,8 @@ import { createWorld, stepWorld } from '../simulation/engine';
 import { beginThought, releaseControl as releaseInhabitantControl, setManualDirection, stopManual } from '../simulation/mind';
 import { deleteSave, loadGame, saveGame } from '../simulation/save';
 import { setSettlementPriority } from '../simulation/settlement';
-import type { SettlementPriority, WorldState } from '../simulation/types';
+import { discoverTechnology } from '../simulation/technology';
+import type { SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -100,6 +101,11 @@ export class SimHost {
 
   setPriority(settlementId: number, priority: SettlementPriority): void {
     setSettlementPriority(this.world, settlementId, priority);
+    this.emit();
+  }
+
+  unlockTechnology(id: TechnologyId): void {
+    discoverTechnology(this.world, id);
     this.emit();
   }
 

@@ -1,4 +1,5 @@
 import { BIRTH_INTERVAL } from './constants';
+import { recordEvent } from './events';
 import { createInhabitant } from './population';
 import { nextInt } from './rng';
 import { housingCapacity, settlementMembers } from './settlement';
@@ -8,26 +9,27 @@ export function updateGrowth(state: WorldState): void {
   if (state.tick % BIRTH_INTERVAL !== 0) return;
   for (const settlement of state.settlements) {
     const members = settlementMembers(state, settlement.id);
-    const adults = members.filter(
-      (inhabitant) =>
+    const adults = members.filter((inhabitant) => {
+      const partner = inhabitant.partnerId === null ? null : state.inhabitants[inhabitant.partnerId];
+      return (
         inhabitant.ageYears >= 20 &&
         inhabitant.ageYears <= 45 &&
         inhabitant.health > 70 &&
         inhabitant.needs.food > 60 &&
-        inhabitant.needs.water > 60,
-    );
+        inhabitant.needs.water > 60 &&
+        partner?.alive &&
+        partner.settlementId === settlement.id
+      );
+    });
     if (
-      adults.length < 2 ||
+      adults.length === 0 ||
       members.length >= housingCapacity(state, settlement.id) ||
       settlement.stockpile.food < members.length * 2
     ) {
       continue;
     }
-    const firstIndex = nextInt(state, 0, adults.length - 1);
-    let secondIndex = nextInt(state, 0, adults.length - 1);
-    if (secondIndex === firstIndex) secondIndex = (secondIndex + 1) % adults.length;
-    const first = adults[firstIndex];
-    const second = adults[secondIndex];
+    const first = adults[nextInt(state, 0, adults.length - 1)];
+    const second = state.inhabitants[first.partnerId!];
     const tileIndex = settlement.tileIndex;
     const child = createInhabitant(
       state,
@@ -41,5 +43,12 @@ export function updateGrowth(state: WorldState): void {
     state.inhabitants.push(child);
     settlement.stockpile.food = Math.max(0, settlement.stockpile.food - 2);
     state.stats.births += 1;
+    recordEvent(
+      state,
+      'birth',
+      'A new life',
+      `${first.name} and ${second.name} welcomed ${child.name} in ${settlement.name}.`,
+      settlement.id,
+    );
   }
 }

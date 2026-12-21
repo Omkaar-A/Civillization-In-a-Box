@@ -11,6 +11,8 @@ export const ACTION_LABELS: Record<InhabitantAction, string> = {
   seekingWork: 'Going to work',
   working: 'Working',
   thinking: 'Thinking',
+  seekingStudy: 'Going to school',
+  studying: 'Studying',
 };
 
 export const OCCUPATION_LABELS: Record<Occupation, string> = {
@@ -23,6 +25,8 @@ export const OCCUPATION_LABELS: Record<Occupation, string> = {
   builder: 'Builder',
   artisan: 'Artisan',
   energyWorker: 'Energy worker',
+  scholar: 'Scholar',
+  leader: 'Leader',
 };
 
 export function colorCss(color: [number, number, number]): string {

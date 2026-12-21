@@ -1,13 +1,17 @@
-import {
-  BUILDING_DEFS,
-  TRANSPORT_INTERVAL,
-  TRADE_INTERVAL,
-} from './constants';
+import { BUILDING_DEFS, TRANSPORT_INTERVAL, TRADE_INTERVAL } from './constants';
+import { recordEvent } from './events';
 import { getBuilding, getSettlement } from './settlement';
+import { hasTechnology } from './technology';
 import type { Inhabitant, Settlement, WorldState } from './types';
 
 function gainSkill(inhabitant: Inhabitant, amount = 0.2): void {
   inhabitant.skill = Math.min(100, inhabitant.skill + amount);
+}
+
+function leadershipMultiplier(state: WorldState, settlement: Settlement): number {
+  if (settlement.leaderId === null) return 1;
+  const leader = state.inhabitants[settlement.leaderId];
+  return leader?.alive ? 1.1 : 1;
 }
 
 export function performWork(state: WorldState, inhabitant: Inhabitant): boolean {
@@ -16,12 +20,13 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
   const tile = state.tiles[inhabitant.workTile];
   const building = getBuilding(state, inhabitant.workBuildingId);
   const resources = settlement.stockpile;
+  const leadership = leadershipMultiplier(state, settlement);
 
   switch (inhabitant.occupation) {
     case 'forager': {
       if (!tile?.hasPlant || tile.food <= 0) return false;
       tile.food -= 1;
-      const amount = 1 + Math.floor(inhabitant.skill / 50);
+      const amount = Math.max(1, Math.round((1 + Math.floor(inhabitant.skill / 50)) * leadership));
       resources.food += amount;
       state.stats.foodProduced += amount;
       gainSkill(inhabitant);
@@ -29,7 +34,7 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
     }
     case 'woodcutter': {
       if (tile?.type !== 'forest') return false;
-      const amount = 1 + Math.floor(inhabitant.skill / 60);
+      const amount = Math.max(1, Math.round((1 + Math.floor(inhabitant.skill / 60)) * leadership));
       resources.wood += amount;
       state.stats.woodProduced += amount;
       state.environmentHealth = Math.max(0, state.environmentHealth - 0.03);
@@ -38,8 +43,12 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
     }
     case 'farmer': {
       if (!building?.complete || building.type !== 'farm') return false;
+      const technologyBonus = hasTechnology(state, 'agriculture') ? 1.25 : 1;
       const base = 2 + Math.floor(inhabitant.skill / 40);
-      const amount = Math.max(1, Math.round(base * (0.5 + state.environmentHealth / 200)));
+      const amount = Math.max(
+        1,
+        Math.round(base * (0.5 + state.environmentHealth / 200) * technologyBonus * leadership),
+      );
       resources.food += amount;
       state.stats.foodProduced += amount;
       gainSkill(inhabitant);
@@ -47,11 +56,18 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
     }
     case 'miner': {
       if (!building?.complete || (building.type !== 'quarry' && building.type !== 'mine')) return false;
-      const amount = 1 + Math.floor(inhabitant.skill / 60);
+      const technologyBonus = building.type === 'mine' && hasTechnology(state, 'metallurgy') ? 1 : 0;
+      const amount = Math.max(
+        1,
+        Math.round((1 + Math.floor(inhabitant.skill / 60) + technologyBonus) * leadership),
+      );
       if (building.type === 'quarry') {
         resources.stone += amount;
         state.stats.stoneProduced += amount;
       } else {
+        if (state.stats.mineralsProduced === 0) {
+          recordEvent(state, 'discovery', 'Minerals discovered', `${settlement.name} opened a new mineral seam.`, settlement.id);
+        }
         resources.minerals += amount;
         state.stats.mineralsProduced += amount;
       }
@@ -61,12 +77,20 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
     }
     case 'builder': {
       if (!building || building.complete) return false;
-      building.progress += 2 + Math.floor(inhabitant.skill / 30);
+      building.progress += (2 + Math.floor(inhabitant.skill / 30)) * leadership;
       gainSkill(inhabitant);
-      if (building.progress >= BUILDING_DEFS[building.type].work) {
+      const requiredWork = BUILDING_DEFS[building.type].work * (hasTechnology(state, 'masonry') ? 0.8 : 1);
+      if (building.progress >= requiredWork) {
         building.complete = true;
         state.stats.buildingsBuilt += 1;
         state.jobsDirty = true;
+        recordEvent(
+          state,
+          'construction',
+          'Building completed',
+          `${settlement.name} completed a ${BUILDING_DEFS[building.type].name}.`,
+          settlement.id,
+        );
       }
       return true;
     }
@@ -75,11 +99,12 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
       if (resources.wood < 1 || resources.minerals < 1) return true;
       resources.wood -= 1;
       resources.minerals -= 1;
-      let amount = 1 + Math.floor(inhabitant.skill / 60);
+      let amount = 1 + Math.floor(inhabitant.skill / 60) + (hasTechnology(state, 'industry') ? 1 : 0);
       if (resources.energy >= 1) {
         resources.energy -= 1;
         amount += 1;
       }
+      amount = Math.max(1, Math.round(amount * leadership));
       resources.goods += amount;
       state.stats.goodsProduced += amount;
       gainSkill(inhabitant);
@@ -89,10 +114,20 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
       if (!building?.complete || building.type !== 'energyPlant') return false;
       if (resources.minerals < 1) return true;
       resources.minerals -= 1;
-      const amount = 2 + Math.floor(inhabitant.skill / 50);
+      const amount = Math.max(
+        1,
+        Math.round((2 + Math.floor(inhabitant.skill / 50) + (hasTechnology(state, 'metallurgy') ? 1 : 0)) * leadership),
+      );
       resources.energy += amount;
       state.stats.energyProduced += amount;
       gainSkill(inhabitant);
+      return true;
+    }
+    case 'scholar': {
+      if (!building?.complete || (building.type !== 'camp' && building.type !== 'school')) return false;
+      const base = building.type === 'school' ? 0.5 : 0.2;
+      state.technology.research += base * (0.5 + inhabitant.skill / 100) * leadership;
+      gainSkill(inhabitant, 0.1);
       return true;
     }
     default:
