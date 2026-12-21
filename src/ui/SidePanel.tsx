@@ -55,11 +55,18 @@ function SelectedDetail({
           <div className="detail-row">
             {OCCUPATION_LABELS[inh.occupation]} · Skill {Math.round(inh.skill)} · Age {inh.ageYears.toFixed(1)}
           </div>
-          <div className="detail-row">{settlement?.name ?? 'Unaffiliated'}</div>
+          <div className="detail-row">
+            Gender {inh.gender} · {settlement?.name ?? 'Unaffiliated'}
+          </div>
           <div className="detail-row">
             Education {Math.round(inh.education)}% · Partner {partner?.name ?? 'None'}
           </div>
           <NeedBar label="Health" value={inh.health} className="rest" />
+          {inh.infection > 0 && (
+            <div className="detail-row">
+              Infection: {inh.virusName ?? 'Unknown'} · {Math.round(inh.infection)}%
+            </div>
+          )}
           <NeedBar label="Food" value={inh.needs.food} className="food" />
           <NeedBar label="Water" value={inh.needs.water} className="water" />
           <NeedBar label="Rest" value={inh.needs.rest} className="rest" />

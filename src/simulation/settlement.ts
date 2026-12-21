@@ -54,6 +54,7 @@ export function createSettlement(state: WorldState, tileIndex: number): Settleme
     tileIndex,
     progress: 0,
     complete: true,
+    level: 1,
   });
   recordEvent(state, 'foundation', 'Settlement founded', `${name} was founded with the ${tradition} tradition.`, settlement.id);
   return settlement;
@@ -127,15 +128,26 @@ function completeBuildings(state: WorldState, settlementId: number, type: Buildi
   );
 }
 
+function desiredTowerLevel(population: number): number {
+  if (population < 8) return 0;
+  return Math.min(5, 1 + Math.floor((population - 8) / 4));
+}
+
 export function maybeBuild(state: WorldState, settlement: Settlement): void {
   if (state.buildings.some((building) => building.settlementId === settlement.id && !building.complete)) return;
   const population = settlementMembers(state, settlement.id).length;
   const resources = settlement.stockpile;
   const has = (type: BuildingType): boolean =>
     state.buildings.some((building) => building.settlementId === settlement.id && building.type === type);
+  const tower = state.buildings.find(
+    (building) => building.settlementId === settlement.id && building.type === 'tower',
+  );
+  const towerLevel = hasTechnology(state, 'masonry') ? desiredTowerLevel(population) : 0;
+  const farmCount = completeBuildings(state, settlement.id, 'farm').length;
+  const desiredFarms = Math.max(1, Math.ceil(population / 6));
   let type: BuildingType | null = null;
 
-  if (settlement.priority === 'food' && !has('farm') && resources.food < population * 4) type = 'farm';
+  if (settlement.priority === 'food' && farmCount < desiredFarms && resources.food < population * 4) type = 'farm';
   if (!type && housingCapacity(state, settlement.id) <= population && canAfford(resources, BUILDING_DEFS.house.materials)) {
     type = 'house';
   }
@@ -143,6 +155,25 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
     type = 'lumberCamp';
   }
   if (!type && !has('quarry') && resources.stone < 10) type = 'quarry';
+  if (!type && towerLevel > 0) {
+    if (!tower && canAfford(resources, BUILDING_DEFS.tower.materials)) {
+      type = 'tower';
+    } else if (tower && (tower.level ?? 1) < towerLevel && canAfford(resources, BUILDING_DEFS.tower.materials)) {
+      payCost(resources, BUILDING_DEFS.tower.materials);
+      tower.level = towerLevel;
+      tower.complete = false;
+      tower.progress = 0;
+      state.jobsDirty = true;
+      recordEvent(
+        state,
+        'construction',
+        'Tower expansion started',
+        `${settlement.name} began raising its tower to level ${towerLevel}.`,
+        settlement.id,
+      );
+      return;
+    }
+  }
   if (!type && population >= 8 && !has('workshop') && canAfford(resources, BUILDING_DEFS.workshop.materials)) {
     type = 'workshop';
   }
@@ -152,7 +183,7 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
   if (!type && hasTechnology(state, 'metallurgy') && !has('energyPlant') && resources.minerals >= 4 && canAfford(resources, BUILDING_DEFS.energyPlant.materials)) {
     type = 'energyPlant';
   }
-  if (!type && !has('farm') && resources.food < population * 3) type = 'farm';
+  if (!type && resources.food < population * 4 && farmCount < desiredFarms) type = 'farm';
   if (!type && !has('lumberCamp') && resources.wood < 10) type = 'lumberCamp';
   if (!type && hasTechnology(state, 'metallurgy') && population >= 12 && !has('mine') && canAfford(resources, BUILDING_DEFS.mine.materials)) type = 'mine';
   if (!type || !canAfford(resources, BUILDING_DEFS[type].materials)) return;
@@ -167,6 +198,7 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
     tileIndex,
     progress: 0,
     complete: false,
+    level: type === 'tower' ? towerLevel : 1,
   });
   state.jobsDirty = true;
 }

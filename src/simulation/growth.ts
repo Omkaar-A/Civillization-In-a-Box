@@ -1,8 +1,9 @@
-import { BIRTH_INTERVAL } from './constants';
+import { BIRTH_INTERVAL, MARRIAGE_MAX_AGE, MARRIAGE_MIN_AGE } from './constants';
 import { recordEvent } from './events';
 import { createInhabitant } from './population';
 import { nextInt } from './rng';
 import { housingCapacity, settlementMembers } from './settlement';
+import { isMarriageEligible } from './society';
 import type { WorldState } from './types';
 
 export function updateGrowth(state: WorldState): void {
@@ -12,19 +13,21 @@ export function updateGrowth(state: WorldState): void {
     const adults = members.filter((inhabitant) => {
       const partner = inhabitant.partnerId === null ? null : state.inhabitants[inhabitant.partnerId];
       return (
-        inhabitant.ageYears >= 20 &&
-        inhabitant.ageYears <= 45 &&
+        inhabitant.ageYears >= MARRIAGE_MIN_AGE &&
+        inhabitant.ageYears < MARRIAGE_MAX_AGE &&
         inhabitant.health > 70 &&
-        inhabitant.needs.food > 60 &&
-        inhabitant.needs.water > 60 &&
-        partner?.alive &&
-        partner.settlementId === settlement.id
+        inhabitant.needs.food > 30 &&
+        inhabitant.needs.water > 30 &&
+        partner !== null &&
+        partner.alive &&
+        partner.settlementId === settlement.id &&
+        isMarriageEligible(state, inhabitant, partner)
       );
     });
     if (
       adults.length === 0 ||
       members.length >= housingCapacity(state, settlement.id) ||
-      settlement.stockpile.food < members.length * 2
+      settlement.stockpile.food < members.length * 4
     ) {
       continue;
     }

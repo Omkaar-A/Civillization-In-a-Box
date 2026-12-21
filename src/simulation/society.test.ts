@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CELEBRATION_INTERVAL, SOCIETY_INTERVAL, STUDY_TICKS } from './constants';
 import { createWorld } from './engine';
 import { stepInhabitant } from './population';
-import { updateSociety } from './society';
+import { marry, updateSociety } from './society';
 import { discoverTechnology } from './technology';
 import type { Building } from './types';
 
@@ -19,6 +19,8 @@ describe('phase 3 society systems', () => {
   it('forms partnerships and assigns leadership from society conditions', () => {
     const state = createWorld(22, 16, 16, 2);
     const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
     first.ageYears = 25;
     second.ageYears = 25;
     first.x = second.x;
@@ -31,6 +33,41 @@ describe('phase 3 society systems', () => {
     expect(first.partnerId).toBe(second.id);
     expect(second.partnerId).toBe(first.id);
     expect(state.settlements[0].leaderId).not.toBeNull();
+  });
+
+  it('prevents same-gender, related, and age-30 marriages', () => {
+    const state = createWorld(25, 16, 16, 3);
+    const [first, second, third] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'female';
+    third.gender = 'male';
+    first.ageYears = 25;
+    second.ageYears = 25;
+    third.ageYears = 25;
+
+    expect(marry(state, first, second)).toBe(false);
+    second.gender = 'male';
+    second.parents = [first.id];
+    expect(marry(state, first, second)).toBe(false);
+    second.parents = [];
+    first.ageYears = 30;
+    expect(marry(state, first, third)).toBe(false);
+  });
+
+  it('ends partnerships when someone turns 30', () => {
+    const state = createWorld(26, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.ageYears = 30;
+    second.ageYears = 25;
+    first.partnerId = second.id;
+    second.partnerId = first.id;
+    state.tick = SOCIETY_INTERVAL;
+
+    updateSociety(state);
+    expect(first.partnerId).toBeNull();
+    expect(second.partnerId).toBeNull();
   });
 
   it('holds celebrations when food and cohesion are sufficient', () => {

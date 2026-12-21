@@ -41,7 +41,11 @@ function BuildingMesh({
 
   return (
     <group position={[x, sampleHeight(x, z), z]}>
-      {building.complete ? <CompleteBuilding type={building.type} /> : <Construction ratio={ratio} />}
+      {building.complete ? (
+        <CompleteBuilding type={building.type} level={building.level ?? 1} />
+      ) : (
+        <Construction ratio={ratio} />
+      )}
     </group>
   );
 }
@@ -110,7 +114,7 @@ function Smoke({ position }: { position: [number, number, number] }) {
   );
 }
 
-function CompleteBuilding({ type }: { type: BuildingType }) {
+function CompleteBuilding({ type, level }: { type: BuildingType; level: number }) {
   switch (type) {
     case 'camp':
       return (
@@ -310,5 +314,32 @@ function CompleteBuilding({ type }: { type: BuildingType }) {
           </mesh>
         </group>
       );
+    case 'tower': {
+      const floors = Math.max(1, Math.min(5, Math.round(level)));
+      return (
+        <group>
+          <mesh position={[0, 0.06, 0]} receiveShadow>
+            <boxGeometry args={[1, 0.12, 1]} />
+            <meshStandardMaterial color="#8f8f8f" roughness={1} />
+          </mesh>
+          {Array.from({ length: floors }, (_, index) => (
+            <group key={index}>
+              <mesh position={[0, 0.32 + index * 0.58, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.78 - index * 0.05, 0.54, 0.78 - index * 0.05]} />
+                <meshStandardMaterial
+                  color={index % 2 === 0 ? '#c4a7ff' : '#b8a2e8'}
+                  roughness={0.8}
+                />
+              </mesh>
+              <Window position={[0, 0.34 + index * 0.58, 0.405 - index * 0.025]} />
+            </group>
+          ))}
+          <mesh position={[0, 0.26 + floors * 0.58, 0]} castShadow>
+            <coneGeometry args={[0.42, 0.5, 4]} />
+            <meshStandardMaterial color="#6d5a8c" roughness={0.7} />
+          </mesh>
+        </group>
+      );
+    }
   }
 }

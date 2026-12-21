@@ -6,6 +6,7 @@ import {
 } from './constants';
 import { updateEconomy } from './economy';
 import { updateDialogue } from './dialogue';
+import { updateDiseases } from './disease';
 import { updateGrowth } from './growth';
 import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
@@ -64,7 +65,18 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
     const idx = randomWalkableTileNear(state, homeTile, 5);
     const x = (idx % width) + 0.5;
     const z = Math.floor(idx / width) + 0.5;
-    state.inhabitants.push(createInhabitant(state, i, x, z, settlement.id));
+    const age = 20 + (i % 4);
+    const inhabitant = createInhabitant(state, i, x, z, settlement.id, age);
+    inhabitant.gender = i % 2 === 0 ? 'female' : 'male';
+    state.inhabitants.push(inhabitant);
+  }
+  const adults = state.inhabitants.filter((inhabitant) => inhabitant.ageYears >= 20);
+  for (const first of adults) {
+    for (const second of adults) {
+      if (first.id >= second.id || first.gender === second.gender) continue;
+      first.relationships.push({ id: second.id, affinity: 40 });
+      second.relationships.push({ id: first.id, affinity: 40 });
+    }
   }
   assignJobs(state);
   recordHistory(state);
@@ -111,6 +123,7 @@ export function stepWorld(state: WorldState): void {
   regrowPlants(state);
   updateSettlements(state);
   if (state.tick % JOB_ASSIGN_INTERVAL === 0 || state.jobsDirty) assignJobs(state);
+  updateDiseases(state);
   for (const inhabitant of state.inhabitants) {
     stepInhabitant(state, inhabitant);
   }

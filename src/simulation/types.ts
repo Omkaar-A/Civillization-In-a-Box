@@ -35,7 +35,8 @@ export type BuildingType =
   | 'mine'
   | 'workshop'
   | 'energyPlant'
-  | 'school';
+  | 'school'
+  | 'tower';
 
 export type SettlementPriority = 'balanced' | 'food' | 'wood' | 'industry';
 
@@ -56,6 +57,7 @@ export interface Building {
   tileIndex: number;
   progress: number;
   complete: boolean;
+  level?: number;
 }
 
 export interface Settlement {
@@ -148,6 +150,7 @@ export interface Personality {
 export interface Inhabitant {
   id: number;
   name: string;
+  gender: 'female' | 'male';
   ageYears: number;
   color: [number, number, number];
   x: number;
@@ -156,6 +159,8 @@ export interface Inhabitant {
   prevZ: number;
   needs: Needs;
   health: number;
+  infection: number;
+  virusName: string | null;
   personality: Personality;
   speed: number;
   action: InhabitantAction;

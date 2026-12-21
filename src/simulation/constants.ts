@@ -1,6 +1,6 @@
 import type { BuildingType, Needs, Resources } from './types';
 
-export const WORLD_VERSION = 7;
+export const WORLD_VERSION = 8;
 
 export const TICKS_PER_DAY = 144;
 export const SIM_MINUTES_PER_TICK = 10;
@@ -25,13 +25,21 @@ export const HEALTH_STARVE_RATE = 0.4;
 export const HEALTH_RECOVER_RATE = 0.15;
 
 export const MATURITY_AGE = 16;
+export const MARRIAGE_MIN_AGE = 20;
+export const MARRIAGE_MAX_AGE = 30;
+export const OLD_AGE = 80;
+export const INFECTION_CHANCE = 0.003;
+export const INFECTION_SPREAD_CHANCE = 0.01;
+export const INFECTION_SPREAD_RADIUS = 2.5;
+export const INFECTION_HEALTH_RATE = 0.05;
+export const INFECTION_SEVERITY_GROWTH = 0.05;
 export const YEAR_TICKS = TICKS_PER_DAY * 2;
 export const WORK_TICKS = 4;
 export const JOB_ASSIGN_INTERVAL = TICKS_PER_DAY;
 export const BUILD_DECISION_INTERVAL = 48;
 export const TRANSPORT_INTERVAL = 24;
 export const TRADE_INTERVAL = 48;
-export const BIRTH_INTERVAL = TICKS_PER_DAY * 3;
+export const BIRTH_INTERVAL = TICKS_PER_DAY * 2;
 export const THINK_TICKS = 4;
 export const MANUAL_NUDGE_TICKS = 4;
 export const MANUAL_WALK_TICKS = 20;
@@ -45,7 +53,7 @@ export const INTERACTION_COOLDOWN = TICKS_PER_DAY * 2;
 export const ACTING_TICKS = 8;
 
 export const INITIAL_RESOURCES: Resources = {
-  food: 20,
+  food: 40,
   wood: 16,
   stone: 8,
   minerals: 0,
@@ -71,4 +79,5 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDefinition> = {
   workshop: { name: 'Workshop', materials: { wood: 10, stone: 4 }, work: 28, housing: 0 },
   energyPlant: { name: 'Energy plant', materials: { wood: 8, stone: 10 }, work: 36, housing: 0 },
   school: { name: 'School', materials: { wood: 10, stone: 4 }, work: 28, housing: 0 },
+  tower: { name: 'Tower', materials: { wood: 20, stone: 24 }, work: 48, housing: 0 },
 };

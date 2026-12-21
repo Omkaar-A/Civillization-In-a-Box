@@ -34,7 +34,7 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
         <input
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Try: eat, work, sleep, go to 10,12"
+          placeholder="Try: eat, work, marry, go to 10,12"
           aria-label="Brain prompt"
           disabled={!inh.alive}
         />

@@ -7,6 +7,7 @@ import {
   HEALTH_STARVE_RATE,
   MATURITY_AGE,
   NEED_DECAY,
+  OLD_AGE,
   REST_PER_TICK,
   SLEEP_NEED_DECAY,
   STUDY_TICKS,
@@ -14,19 +15,14 @@ import {
   YEAR_TICKS,
 } from './constants';
 import { performWork } from './economy';
+import { recordEvent } from './events';
 import { applyThought, updateManualControl } from './mind';
+import { createUniqueName } from './names';
 import { findPath, isShoreTile, isWalkable, nearestTile } from './pathfinding';
 import { nextFloat, nextInt, pick } from './rng';
 import { getBuilding, getSettlement } from './settlement';
 import { isNight } from './time';
 import type { Inhabitant, WorldState } from './types';
-
-const NAMES = [
-  'Ada', 'Bram', 'Cora', 'Dain', 'Elias', 'Freya', 'Goran', 'Hana', 'Ivo', 'Jana',
-  'Kess', 'Lena', 'Milo', 'Nora', 'Osric', 'Pia', 'Quinn', 'Rhea', 'Soren', 'Tala',
-  'Umar', 'Vera', 'Wren', 'Xander', 'Yara', 'Zane', 'Alba', 'Boris', 'Cyra', 'Dmitri',
-  'Esme', 'Florian', 'Greta', 'Haru', 'Ingrid', 'Jonas', 'Katya', 'Liam', 'Mira', 'Nikolai',
-];
 
 const COLORS: Array<[number, number, number]> = [
   [0.96, 0.45, 0.42],
@@ -53,11 +49,12 @@ export function createInhabitant(
   parents: number[] = [],
 ): Inhabitant {
   const diligence = nextFloat(state);
-  const age = ageYears ?? 18 + nextFloat(state) * 40;
+  const age = ageYears ?? 18 + nextFloat(state) * 11;
   const child = age < MATURITY_AGE;
   return {
     id,
-    name: pick(state, NAMES),
+    name: createUniqueName(state),
+    gender: id % 2 === 0 ? 'female' : 'male',
     ageYears: age,
     color: pick(state, COLORS),
     x,
@@ -70,6 +67,8 @@ export function createInhabitant(
       rest: 70 + nextFloat(state) * 30,
     },
     health: 100,
+    infection: 0,
+    virusName: null,
     personality: {
       sociability: nextFloat(state),
       curiosity: nextFloat(state),
@@ -416,13 +415,33 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
 
   if (inh.needs.food <= 0 || inh.needs.water <= 0) {
     inh.health -= HEALTH_STARVE_RATE;
-  } else if (inh.needs.food > 50 && inh.needs.water > 50 && inh.needs.rest > 50) {
+  } else if (
+    inh.ageYears < OLD_AGE &&
+    inh.needs.food > 50 &&
+    inh.needs.water > 50 &&
+    inh.needs.rest > 50
+  ) {
     inh.health = clamp(inh.health + HEALTH_RECOVER_RATE, 0, 100);
   }
   if (inh.health <= 0) {
     inh.alive = false;
     inh.path = null;
+    if (inh.partnerId !== null) {
+      const partner = state.inhabitants[inh.partnerId];
+      if (partner?.partnerId === inh.id) partner.partnerId = null;
+      inh.partnerId = null;
+    }
     state.stats.deaths++;
+    const illness = inh.infection > 0;
+    recordEvent(
+      state,
+      'death',
+      illness ? 'Death from illness' : 'Death',
+      illness
+        ? `${inh.name} died at age ${inh.ageYears.toFixed(1)} from ${inh.virusName ?? 'an infection'}.`
+        : `${inh.name} died at age ${inh.ageYears.toFixed(1)}.`,
+      inh.settlementId,
+    );
     return;
   }
 

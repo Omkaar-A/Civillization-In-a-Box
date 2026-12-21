@@ -79,16 +79,23 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
       if (!building || building.complete) return false;
       building.progress += (2 + Math.floor(inhabitant.skill / 30)) * leadership;
       gainSkill(inhabitant);
-      const requiredWork = BUILDING_DEFS[building.type].work * (hasTechnology(state, 'masonry') ? 0.8 : 1);
+      const requiredWork =
+        BUILDING_DEFS[building.type].work *
+        (building.type === 'tower' ? (building.level ?? 1) : 1) *
+        (hasTechnology(state, 'masonry') ? 0.8 : 1);
       if (building.progress >= requiredWork) {
         building.complete = true;
         state.stats.buildingsBuilt += 1;
         state.jobsDirty = true;
+        const buildingName =
+          building.type === 'tower'
+            ? `${BUILDING_DEFS[building.type].name} level ${building.level ?? 1}`
+            : BUILDING_DEFS[building.type].name;
         recordEvent(
           state,
           'construction',
           'Building completed',
-          `${settlement.name} completed a ${BUILDING_DEFS[building.type].name}.`,
+          `${settlement.name} completed a ${buildingName}.`,
           settlement.id,
         );
       }
