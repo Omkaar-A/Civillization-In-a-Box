@@ -84,6 +84,8 @@ describe('eating and drinking', () => {
     inh.needs.rest = 100;
     inh.action = 'wandering';
     inh.path = null;
+    inh.occupation = 'none';
+    state.settlements[0].stockpile.food = 0;
     const foodBefore = state.tiles[idx].food;
 
     stepWorld(state);

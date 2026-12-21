@@ -1,7 +1,8 @@
 import { TICK_MS } from '../simulation/constants';
 import { createWorld, stepWorld } from '../simulation/engine';
 import { deleteSave, loadGame, saveGame } from '../simulation/save';
-import type { WorldState } from '../simulation/types';
+import { setSettlementPriority } from '../simulation/settlement';
+import type { SettlementPriority, WorldState } from '../simulation/types';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -49,6 +50,11 @@ export class SimHost {
 
   select(id: number | null): void {
     this.selectedId = id;
+    this.emit();
+  }
+
+  setPriority(settlementId: number, priority: SettlementPriority): void {
+    setSettlementPriority(this.world, settlementId, priority);
     this.emit();
   }
 

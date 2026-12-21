@@ -13,6 +13,56 @@ export interface Needs {
   rest: number;
 }
 
+export type Occupation =
+  | 'none'
+  | 'child'
+  | 'forager'
+  | 'farmer'
+  | 'woodcutter'
+  | 'miner'
+  | 'builder'
+  | 'artisan'
+  | 'energyWorker';
+
+export type BuildingType =
+  | 'camp'
+  | 'house'
+  | 'farm'
+  | 'lumberCamp'
+  | 'quarry'
+  | 'mine'
+  | 'workshop'
+  | 'energyPlant';
+
+export type SettlementPriority = 'balanced' | 'food' | 'wood' | 'industry';
+
+export interface Resources {
+  food: number;
+  wood: number;
+  stone: number;
+  minerals: number;
+  energy: number;
+  goods: number;
+  currency: number;
+}
+
+export interface Building {
+  id: number;
+  type: BuildingType;
+  settlementId: number;
+  tileIndex: number;
+  progress: number;
+  complete: boolean;
+}
+
+export interface Settlement {
+  id: number;
+  name: string;
+  tileIndex: number;
+  stockpile: Resources;
+  priority: SettlementPriority;
+}
+
 export type InhabitantAction =
   | 'idle'
   | 'wandering'
@@ -20,7 +70,9 @@ export type InhabitantAction =
   | 'eating'
   | 'seekingWater'
   | 'drinking'
-  | 'sleeping';
+  | 'sleeping'
+  | 'seekingWork'
+  | 'working';
 
 export interface Personality {
   sociability: number;
@@ -48,12 +100,28 @@ export interface Inhabitant {
   targetTile: number;
   eatingTile: number;
   alive: boolean;
+  settlementId: number;
+  occupation: Occupation;
+  skill: number;
+  workBuildingId: number;
+  workTile: number;
+  parents: number[];
 }
 
 export interface WorldStats {
   foodEaten: number;
   waterDrunk: number;
   deaths: number;
+  foodProduced: number;
+  woodProduced: number;
+  stoneProduced: number;
+  mineralsProduced: number;
+  energyProduced: number;
+  goodsProduced: number;
+  buildingsBuilt: number;
+  births: number;
+  transportVolume: number;
+  tradeVolume: number;
 }
 
 export interface WorldState {
@@ -65,5 +133,11 @@ export interface WorldState {
   height: number;
   tiles: Tile[];
   inhabitants: Inhabitant[];
+  settlements: Settlement[];
+  buildings: Building[];
+  environmentHealth: number;
+  jobsDirty: boolean;
+  nextSettlementId: number;
+  nextBuildingId: number;
   stats: WorldStats;
 }

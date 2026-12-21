@@ -1,4 +1,4 @@
-import type { InhabitantAction, Inhabitant } from '../simulation/types';
+import type { InhabitantAction, Inhabitant, Occupation } from '../simulation/types';
 
 export const ACTION_LABELS: Record<InhabitantAction, string> = {
   idle: 'Resting',
@@ -8,6 +8,20 @@ export const ACTION_LABELS: Record<InhabitantAction, string> = {
   seekingWater: 'Looking for water',
   drinking: 'Drinking',
   sleeping: 'Sleeping',
+  seekingWork: 'Going to work',
+  working: 'Working',
+};
+
+export const OCCUPATION_LABELS: Record<Occupation, string> = {
+  none: 'Unemployed',
+  child: 'Child',
+  forager: 'Forager',
+  farmer: 'Farmer',
+  woodcutter: 'Woodcutter',
+  miner: 'Miner',
+  builder: 'Builder',
+  artisan: 'Artisan',
+  energyWorker: 'Energy worker',
 };
 
 export function colorCss(color: [number, number, number]): string {

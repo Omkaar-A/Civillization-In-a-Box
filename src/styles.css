@@ -336,3 +336,63 @@ button.close {
   padding: 3px 10px;
   font-size: 12px;
 }
+
+.resource-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.resource-grid > div {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 5px 7px;
+  display: flex;
+  flex-direction: column;
+}
+
+.resource-grid span {
+  font-size: 10px;
+  color: #9fb7c9;
+}
+
+.resource-grid strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settlement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settlement {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  padding: 7px 8px;
+}
+
+.settlement-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.settlement-header span {
+  color: #9fb7c9;
+  font-size: 11px;
+}
+
+.priority-buttons {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.priority-buttons button {
+  padding: 3px 7px;
+  font-size: 11px;
+  text-transform: capitalize;
+}

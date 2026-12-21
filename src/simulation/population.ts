@@ -5,13 +5,17 @@ import {
   EAT_TICKS,
   HEALTH_RECOVER_RATE,
   HEALTH_STARVE_RATE,
+  MATURITY_AGE,
   NEED_DECAY,
   REST_PER_TICK,
   SLEEP_NEED_DECAY,
-  TICKS_PER_DAY,
+  WORK_TICKS,
+  YEAR_TICKS,
 } from './constants';
+import { performWork } from './economy';
 import { findPath, isShoreTile, isWalkable, nearestTile } from './pathfinding';
 import { nextFloat, nextInt, pick } from './rng';
+import { getBuilding, getSettlement } from './settlement';
 import { isNight } from './time';
 import type { Inhabitant, WorldState } from './types';
 
@@ -37,12 +41,22 @@ function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
 
-export function createInhabitant(state: WorldState, id: number, x: number, z: number): Inhabitant {
+export function createInhabitant(
+  state: WorldState,
+  id: number,
+  x: number,
+  z: number,
+  settlementId: number,
+  ageYears?: number,
+  parents: number[] = [],
+): Inhabitant {
   const diligence = nextFloat(state);
+  const age = ageYears ?? 18 + nextFloat(state) * 40;
+  const child = age < MATURITY_AGE;
   return {
     id,
     name: pick(state, NAMES),
-    ageYears: 18 + nextFloat(state) * 40,
+    ageYears: age,
     color: pick(state, COLORS),
     x,
     z,
@@ -59,7 +73,7 @@ export function createInhabitant(state: WorldState, id: number, x: number, z: nu
       curiosity: nextFloat(state),
       diligence,
     },
-    speed: 0.22 + diligence * 0.16,
+    speed: child ? 0.16 + diligence * 0.12 : 0.22 + diligence * 0.16,
     action: 'wandering',
     actionTimer: 0,
     path: null,
@@ -67,6 +81,12 @@ export function createInhabitant(state: WorldState, id: number, x: number, z: nu
     targetTile: -1,
     eatingTile: -1,
     alive: true,
+    settlementId,
+    occupation: child ? 'child' : 'none',
+    skill: child ? 0 : 10 + nextFloat(state) * 30,
+    workBuildingId: -1,
+    workTile: -1,
+    parents,
   };
 }
 
@@ -80,6 +100,13 @@ function startEating(inh: Inhabitant, tileIndex: number): void {
 function startDrinking(inh: Inhabitant): void {
   inh.action = 'drinking';
   inh.actionTimer = DRINK_TICKS;
+  inh.path = null;
+}
+
+function startWorking(inh: Inhabitant, tileIndex: number): void {
+  inh.action = 'working';
+  inh.workTile = tileIndex;
+  inh.actionTimer = WORK_TICKS;
   inh.path = null;
 }
 
@@ -111,11 +138,19 @@ function ensureSeek(state: WorldState, inh: Inhabitant, kind: 'food' | 'water'):
   const desired = kind === 'food' ? 'seekingFood' : 'seekingWater';
   if (inh.action === desired && inh.path && inh.pathIndex < inh.path.length) return;
 
-  const target = nearestTile(state.tiles, state.width, state.height, inh, (tile, x, z) =>
-    kind === 'food'
-      ? tile.hasPlant && tile.food > 0
-      : isShoreTile(state.tiles, state.width, state.height, x, z),
-  );
+  let target = -1;
+  if (kind === 'water') {
+    target = nearestTile(state.tiles, state.width, state.height, inh, (_tile, x, z) =>
+      isShoreTile(state.tiles, state.width, state.height, x, z),
+    );
+  } else {
+    const settlement = getSettlement(state, inh.settlementId);
+    if (settlement && settlement.stockpile.food > 0) {
+      target = settlement.tileIndex;
+    } else {
+      target = nearestTile(state.tiles, state.width, state.height, inh, (tile) => tile.hasPlant && tile.food > 0);
+    }
+  }
   if (target < 0) {
     ensureWander(state, inh);
     return;
@@ -144,15 +179,87 @@ function ensureSeek(state: WorldState, inh: Inhabitant, kind: 'food' | 'water'):
   inh.action = desired;
 }
 
+function workTarget(state: WorldState, inh: Inhabitant): number {
+  const settlement = getSettlement(state, inh.settlementId);
+  if (!settlement) return -1;
+  switch (inh.occupation) {
+    case 'forager':
+      return nearestTile(state.tiles, state.width, state.height, inh, (tile) => tile.hasPlant && tile.food > 0);
+    case 'woodcutter':
+      return nearestTile(state.tiles, state.width, state.height, inh, (tile) => tile.type === 'forest');
+    case 'builder': {
+      const assigned = getBuilding(state, inh.workBuildingId);
+      if (assigned && !assigned.complete && assigned.settlementId === settlement.id) return assigned.tileIndex;
+      let best = -1;
+      let bestDistance = Infinity;
+      for (const building of state.buildings) {
+        if (building.settlementId !== settlement.id || building.complete) continue;
+        const x = building.tileIndex % state.width;
+        const z = Math.floor(building.tileIndex / state.width);
+        const distance = (x + 0.5 - inh.x) ** 2 + (z + 0.5 - inh.z) ** 2;
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          best = building.tileIndex;
+        }
+      }
+      return best;
+    }
+    case 'farmer':
+    case 'artisan':
+    case 'energyWorker':
+    case 'miner': {
+      const building = getBuilding(state, inh.workBuildingId);
+      if (building?.complete && building.settlementId === settlement.id) return building.tileIndex;
+      return -1;
+    }
+    default:
+      return -1;
+  }
+}
+
+function ensureWork(state: WorldState, inh: Inhabitant): void {
+  if (inh.action === 'seekingWork' && inh.path && inh.pathIndex < inh.path.length) return;
+  const target = workTarget(state, inh);
+  if (target < 0) {
+    ensureWander(state, inh);
+    return;
+  }
+  const tx = target % state.width;
+  const tz = Math.floor(target / state.width);
+  const onTarget = Math.floor(inh.x) === tx && Math.floor(inh.z) === tz;
+  if (onTarget) {
+    startWorking(inh, target);
+    return;
+  }
+  const path = findPath(state.tiles, state.width, state.height, inh, { x: tx + 0.5, z: tz + 0.5 });
+  if (!path) {
+    ensureWander(state, inh);
+    return;
+  }
+  if (path.length === 0) {
+    startWorking(inh, target);
+    return;
+  }
+  inh.path = path;
+  inh.pathIndex = 0;
+  inh.targetTile = target;
+  inh.action = 'seekingWork';
+}
+
 function arrive(state: WorldState, inh: Inhabitant): void {
   inh.path = null;
   inh.pathIndex = 0;
   if (inh.action === 'seekingFood') {
+    const settlement = getSettlement(state, inh.settlementId);
     const tile = state.tiles[inh.targetTile];
-    if (tile && tile.food > 0) startEating(inh, inh.targetTile);
+    const canEatStoredFood =
+      settlement && inh.targetTile === settlement.tileIndex && settlement.stockpile.food > 0;
+    if (canEatStoredFood || (tile?.hasPlant && tile.food > 0)) startEating(inh, inh.targetTile);
     else inh.action = 'wandering';
   } else if (inh.action === 'seekingWater') {
     startDrinking(inh);
+  } else if (inh.action === 'seekingWork') {
+    startWorking(inh, inh.targetTile);
   } else {
     inh.action = 'idle';
     inh.actionTimer = nextInt(state, 2, 6);
@@ -173,10 +280,14 @@ function decide(state: WorldState, inh: Inhabitant): void {
     inh.path = null;
     return;
   }
-  if (inh.action === 'seekingFood' || inh.action === 'seekingWater') {
+  if (inh.action === 'seekingWork') {
     if (inh.path && inh.pathIndex < inh.path.length) return;
     inh.action = 'wandering';
     inh.path = null;
+    return;
+  }
+  if (inh.ageYears >= MATURITY_AGE && inh.occupation !== 'none' && inh.occupation !== 'child') {
+    ensureWork(state, inh);
     return;
   }
   ensureWander(state, inh);
@@ -207,7 +318,8 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
   if (!inh.alive) return;
   inh.prevX = inh.x;
   inh.prevZ = inh.z;
-  inh.ageYears += 1 / (60 * TICKS_PER_DAY);
+  inh.ageYears += 1 / YEAR_TICKS;
+  if (inh.ageYears >= MATURITY_AGE && inh.occupation === 'child') state.jobsDirty = true;
 
   const sleeping = inh.action === 'sleeping';
   if (sleeping) {
@@ -227,6 +339,7 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
   }
   if (inh.health <= 0) {
     inh.alive = false;
+    inh.path = null;
     state.stats.deaths++;
     return;
   }
@@ -240,21 +353,51 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
       return;
     }
     case 'eating': {
+      const settlement = getSettlement(state, inh.settlementId);
       const tile = state.tiles[inh.eatingTile];
-      if (tile && tile.food > 0) {
+      let consumed = false;
+      let hasMore = false;
+      if (settlement && inh.eatingTile === settlement.tileIndex && settlement.stockpile.food > 0) {
+        settlement.stockpile.food -= 1;
+        consumed = true;
+        hasMore = settlement.stockpile.food > 0;
+      } else if (tile?.hasPlant && tile.food > 0) {
         tile.food -= 1;
+        consumed = true;
+        hasMore = tile.food > 0;
+      }
+      if (consumed) {
         inh.needs.food = clamp(inh.needs.food + EAT_PER_TICK, 0, 100);
         state.stats.foodEaten++;
       }
-      if (--inh.actionTimer <= 0 || !tile || tile.food <= 0) {
-        inh.action = 'wandering';
-      }
+      if (--inh.actionTimer <= 0 || !consumed || !hasMore) inh.action = 'wandering';
       return;
     }
     case 'drinking': {
       inh.needs.water = clamp(inh.needs.water + DRINK_PER_TICK, 0, 100);
       state.stats.waterDrunk++;
       if (--inh.actionTimer <= 0) inh.action = 'wandering';
+      return;
+    }
+    case 'working': {
+      const urgent =
+        inh.needs.water < 30 ||
+        inh.needs.food < 30 ||
+        inh.needs.rest < 25 ||
+        (isNight(state) && inh.needs.rest < 70);
+      if (urgent) {
+        inh.action = 'wandering';
+        inh.path = null;
+        break;
+      }
+      if (--inh.actionTimer <= 0) {
+        const worked = performWork(state, inh);
+        inh.actionTimer = WORK_TICKS;
+        if (!worked) {
+          inh.action = 'wandering';
+          inh.path = null;
+        }
+      }
       return;
     }
     case 'idle': {
@@ -266,7 +409,12 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
   }
 
   decide(state, inh);
-  if (inh.action === 'wandering' || inh.action === 'seekingFood' || inh.action === 'seekingWater') {
+  if (
+    inh.action === 'wandering' ||
+    inh.action === 'seekingFood' ||
+    inh.action === 'seekingWater' ||
+    inh.action === 'seekingWork'
+  ) {
     move(state, inh);
   }
 }
