@@ -26,16 +26,15 @@ export function CameraRig({ host }: { host: SimHost }) {
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
-    const customView = () => host.cameraMode !== 'third';
     const onPointerDown = (event: PointerEvent) => {
-      if (!customView()) return;
+      if (!host.mindOpen) return;
       dragging = true;
       lastX = event.clientX;
       lastY = event.clientY;
       element.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (!dragging || !customView()) return;
+      if (!dragging || !host.mindOpen) return;
       host.look(event.clientX - lastX, event.clientY - lastY);
       lastX = event.clientX;
       lastY = event.clientY;
@@ -58,10 +57,10 @@ export function CameraRig({ host }: { host: SimHost }) {
 
   useFrame(() => {
     const inhabitant = host.selectedId === null ? null : host.world.inhabitants[host.selectedId];
-    const customView = host.cameraMode !== 'third' && !!inhabitant?.alive;
-    if (controls) controls.enabled = !customView;
+    const controlling = host.mindOpen && !!inhabitant?.alive;
+    if (controls) controls.enabled = !controlling;
 
-    if (customView && inhabitant) {
+    if (controlling && inhabitant) {
       if (!wasCustomView.current) {
         orbitPosition.current.copy(camera.position);
         if (controls) orbitTarget.current.copy(controls.target);
@@ -80,7 +79,7 @@ export function CameraRig({ host }: { host: SimHost }) {
           camera.position.y + Math.sin(host.viewPitch),
           camera.position.z + Math.cos(host.viewYaw) * cosPitch,
         );
-      } else {
+      } else if (host.cameraMode === 'back') {
         camera.position.set(
           x - Math.sin(host.viewYaw) * 3,
           ground + 1.8 * scale,
@@ -91,6 +90,13 @@ export function CameraRig({ host }: { host: SimHost }) {
           ground + 1.0 * scale,
           z + Math.cos(host.viewYaw) * 1.5,
         );
+      } else {
+        camera.position.set(
+          x + Math.sin(host.viewYaw) * 3,
+          ground + 1.8 * scale,
+          z + Math.cos(host.viewYaw) * 3,
+        );
+        lookTarget.set(x, ground + 1.0 * scale, z);
       }
       camera.lookAt(lookTarget);
     } else if (wasCustomView.current) {
@@ -100,7 +106,7 @@ export function CameraRig({ host }: { host: SimHost }) {
         controls.update();
       }
     }
-    wasCustomView.current = customView;
+    wasCustomView.current = controlling;
   });
 
   return null;
