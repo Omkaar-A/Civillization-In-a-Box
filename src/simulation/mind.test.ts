@@ -97,18 +97,32 @@ describe('mind and body control', () => {
     expect(first.lastThought).toBe(`I married ${second.name}.`);
   });
 
-  it('switches between third, first, and back perspectives', () => {
+  it('cycles through Minecraft-style perspectives', () => {
     const host = new SimHost(createWorld(18, 16, 16, 1));
     expect(host.cameraMode).toBe('third');
     host.enterMind(0);
+    expect(host.cameraMode).toBe('first');
+    host.cycleCameraMode();
+    expect(host.cameraMode).toBe('back');
+    host.cycleCameraMode();
+    expect(host.cameraMode).toBe('third');
+    host.cycleCameraMode();
     expect(host.cameraMode).toBe('first');
     host.setCameraMode('back');
     expect(host.cameraMode).toBe('back');
     host.setCameraMode('third');
     expect(host.cameraMode).toBe('third');
-    host.enterMind(0);
     host.closeMind();
     expect(host.cameraMode).toBe('third');
+  });
+
+  it('rotates the controlled inhabitant with mouse look', () => {
+    const host = new SimHost(createWorld(21, 16, 16, 1));
+    host.enterMind(0);
+    const inhabitant = host.world.inhabitants[0];
+    host.look(100, 50);
+    expect(inhabitant.facing).toBe(host.viewYaw);
+    expect(host.viewPitch).toBeLessThan(0);
   });
 
   it('does not kill an inhabitant while an AI thought is pending', () => {
@@ -131,5 +145,17 @@ describe('mind and body control', () => {
     const inhabitant = host.world.inhabitants[0];
     expect(inhabitant.manualMove?.x).toBeCloseTo(0);
     expect(inhabitant.manualMove?.z).toBeCloseTo(1);
+  });
+
+  it('keeps movement relative to the front camera', () => {
+    const host = new SimHost(createWorld(22, 16, 16, 1));
+    host.enterMind(0);
+    const inhabitant = host.world.inhabitants[0];
+    inhabitant.facing = 0;
+    host.viewYaw = 0;
+    host.setCameraMode('third');
+    host.moveSelected(1, 0);
+    expect(inhabitant.manualMove?.x).toBeCloseTo(0);
+    expect(inhabitant.manualMove?.z).toBeCloseTo(-1);
   });
 });

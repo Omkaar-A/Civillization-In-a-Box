@@ -97,12 +97,24 @@ export class SimHost {
 
   setCameraMode(mode: CameraMode): void {
     this.cameraMode = mode;
+    const inhabitant = this.selectedId === null ? null : this.world.inhabitants[this.selectedId];
+    if (inhabitant?.alive) this.viewYaw = inhabitant.facing;
     this.emit();
+  }
+
+  cycleCameraMode(): void {
+    const modes: CameraMode[] = ['first', 'back', 'third'];
+    const next = modes[(modes.indexOf(this.cameraMode) + 1) % modes.length];
+    this.setCameraMode(next);
   }
 
   look(dx: number, dy: number): void {
     this.viewYaw -= dx * 0.005;
     this.viewPitch = Math.max(-1.2, Math.min(1.2, this.viewPitch - dy * 0.005));
+    if (this.mindOpen && this.selectedId !== null) {
+      const inhabitant = this.world.inhabitants[this.selectedId];
+      if (inhabitant?.alive) inhabitant.facing = this.viewYaw;
+    }
   }
 
   async submitThought(prompt: string): Promise<void> {
@@ -135,8 +147,9 @@ export class SimHost {
 
   moveSelected(forward: number, strafe: number): void {
     if (this.selectedId === null) return;
-    const sin = Math.sin(this.viewYaw);
-    const cos = Math.cos(this.viewYaw);
+    const yaw = this.cameraMode === 'third' ? this.viewYaw + Math.PI : this.viewYaw;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
     const x = sin * forward - cos * strafe;
     const z = cos * forward + sin * strafe;
     const inhabitant = this.world.inhabitants[this.selectedId];

@@ -2,9 +2,9 @@ import type { CameraMode, SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
 
 const MODES: Array<{ id: CameraMode; label: string }> = [
-  { id: 'third', label: 'Third person' },
   { id: 'first', label: 'First person' },
   { id: 'back', label: 'Third person back' },
+  { id: 'third', label: 'Third person front' },
 ];
 
 export function PerspectiveButtons({ host }: { host: SimHost }) {

@@ -29,7 +29,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Instanced vegetation, detailed buildings, leader markers, child scaling, and action animations
 - Historical trend graphs for population, satisfaction, environment, and stored food
 - Automatic daily saves, named saves, renaming, and migration for older save files
-- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
+- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around. Press **F5** to cycle first-person, third-person back, and third-person front views.
 - Marriage requires opposite genders, unrelated partners, and ages 20–29; partnerships end at 30.
 - Inhabitants age, spread infections, and die from illness after 80; younger people can recover from infections.
 - Settlements build and upgrade towers as their population grows, and every inhabitant receives a unique name.
@@ -37,7 +37,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
 - Mind control opens a clean full-screen action bar with a persistent conversation chat
-- While controlling someone’s mind, switch between a front third-person view 2 units away, first-person view, and behind-the-character view; questions include suggestions and a highlighted response box
+- While controlling someone’s mind, use the perspective buttons or **F5** to switch between a front third-person view 2 units away, first-person view, and behind-the-character view; drag to look or orbit in every view; questions include suggestions and a highlighted response box
 - Markets, temples, libraries, apartments, and castles add trade, research, cohesion, and housing
 - Single/Rivals mode supports Balanced, Explorer, Trader, and Warrior mindsets with raids and trade
 - High-DPI rendering and ACES filmic tone mapping improve HDR/4K output

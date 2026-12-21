@@ -43,15 +43,23 @@ export function CameraRig({ host }: { host: SimHost }) {
       dragging = false;
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'F5' && host.mindOpen) {
+        event.preventDefault();
+        host.cycleCameraMode();
+      }
+    };
     element.addEventListener('pointerdown', onPointerDown);
     element.addEventListener('pointermove', onPointerMove);
     element.addEventListener('pointerup', onPointerUp);
     element.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       element.removeEventListener('pointerdown', onPointerDown);
       element.removeEventListener('pointermove', onPointerMove);
       element.removeEventListener('pointerup', onPointerUp);
       element.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [gl, host]);
 
@@ -70,34 +78,32 @@ export function CameraRig({ host }: { host: SimHost }) {
       const z = inhabitant.prevZ + (inhabitant.z - inhabitant.prevZ) * alpha;
       const scale = inhabitant.ageYears < 16 ? 0.65 : 1;
       const ground = sampleHeight(x, z);
-      const viewYaw = host.cameraMode === 'first' ? host.viewYaw : inhabitant.facing;
+      const viewYaw = host.viewYaw;
+      const pitch = host.viewPitch;
 
       if (host.cameraMode === 'first') {
         camera.position.set(x, ground + 0.85 * scale, z);
-        const cosPitch = Math.cos(host.viewPitch);
+        const cosPitch = Math.cos(pitch);
         lookTarget.set(
           camera.position.x + Math.sin(viewYaw) * cosPitch,
-          camera.position.y + Math.sin(host.viewPitch),
+          camera.position.y + Math.sin(pitch),
           camera.position.z + Math.cos(viewYaw) * cosPitch,
         );
-      } else if (host.cameraMode === 'back') {
+      } else {
+        const distance = host.cameraMode === 'back' ? 3 : 2;
+        const direction = host.cameraMode === 'back' ? -1 : 1;
+        const lookAhead = host.cameraMode === 'back' ? 1.5 : 0;
+        const height = Math.max(ground + 0.4, ground + (1.8 + Math.sin(pitch) * 2) * scale);
         camera.position.set(
-          x - Math.sin(viewYaw) * 3,
-          ground + 1.8 * scale,
-          z - Math.cos(viewYaw) * 3,
+          x + Math.sin(viewYaw) * distance * direction,
+          height,
+          z + Math.cos(viewYaw) * distance * direction,
         );
         lookTarget.set(
-          x + Math.sin(viewYaw) * 1.5,
+          x + Math.sin(viewYaw) * lookAhead,
           ground + 1.0 * scale,
-          z + Math.cos(viewYaw) * 1.5,
+          z + Math.cos(viewYaw) * lookAhead,
         );
-      } else {
-        camera.position.set(
-          x + Math.sin(viewYaw) * 2,
-          ground + 1.8 * scale,
-          z + Math.cos(viewYaw) * 2,
-        );
-        lookTarget.set(x, ground + 1.0 * scale, z);
       }
       camera.lookAt(lookTarget);
     } else if (wasCustomView.current) {
