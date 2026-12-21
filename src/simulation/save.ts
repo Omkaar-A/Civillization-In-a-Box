@@ -1,4 +1,5 @@
 import { BUILDING_DEFS, INITIAL_RESOURCES, MATURITY_AGE, WORLD_VERSION } from './constants';
+import { ensureUniqueNames } from './names';
 import { assignJobs, createSettlement } from './settlement';
 import type { WorldState, WorldStats } from './types';
 
@@ -65,6 +66,8 @@ export function normalizeWorld(state: WorldState): WorldState {
   state.nextEventId ??= state.events.length;
   state.history ??= [];
   state.activeDialogue ??= null;
+  state.chat ??= [];
+  state.nextChatId ??= state.chat.length;
   state.nextInteractionTick ??= 0;
   state.settlements ??= [];
   state.buildings ??= [];
@@ -79,15 +82,19 @@ export function normalizeWorld(state: WorldState): WorldState {
   for (const settlement of state.settlements) {
     settlement.stockpile = { ...INITIAL_RESOURCES, ...settlement.stockpile };
     settlement.priority ??= 'balanced';
+    settlement.mindset ??= 'balanced';
+    settlement.rivalId ??= null;
     settlement.culture ??= { tradition: 'Hearth Keepers', cohesion: 60, celebrations: 0 };
     settlement.leaderId ??= null;
     settlement.happiness ??= 70;
   }
   for (const building of state.buildings) {
     building.progress ??= building.complete ? BUILDING_DEFS[building.type].work : 0;
+    building.level ??= 1;
   }
   for (const inhabitant of state.inhabitants) {
     inhabitant.settlementId ??= state.settlements[0]?.id ?? 0;
+    inhabitant.gender ??= inhabitant.id % 2 === 0 ? 'female' : 'male';
     inhabitant.occupation ??= inhabitant.ageYears < MATURITY_AGE ? 'child' : 'none';
     inhabitant.skill ??= 20;
     inhabitant.workBuildingId ??= -1;
@@ -111,6 +118,8 @@ export function normalizeWorld(state: WorldState): WorldState {
     inhabitant.actionText ??= '';
     inhabitant.needs ??= { food: 80, water: 80, rest: 80 };
     inhabitant.health ??= 100;
+    inhabitant.infection ??= 0;
+    inhabitant.virusName ??= null;
     inhabitant.alive ??= true;
     inhabitant.path ??= null;
     inhabitant.pathIndex ??= 0;
@@ -119,6 +128,7 @@ export function normalizeWorld(state: WorldState): WorldState {
     inhabitant.action ??= 'wandering';
     inhabitant.actionTimer ??= 0;
   }
+  ensureUniqueNames(state);
   if (previousVersion < 2) assignJobs(state);
   return state;
 }

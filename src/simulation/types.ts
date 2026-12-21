@@ -35,7 +35,13 @@ export type BuildingType =
   | 'mine'
   | 'workshop'
   | 'energyPlant'
-  | 'school';
+  | 'school'
+  | 'tower'
+  | 'market'
+  | 'temple'
+  | 'library'
+  | 'apartment'
+  | 'castle';
 
 export type SettlementPriority = 'balanced' | 'food' | 'wood' | 'industry';
 
@@ -56,7 +62,10 @@ export interface Building {
   tileIndex: number;
   progress: number;
   complete: boolean;
+  level?: number;
 }
+
+export type CivilizationMindset = 'balanced' | 'explorer' | 'trader' | 'warrior';
 
 export interface Settlement {
   id: number;
@@ -64,6 +73,8 @@ export interface Settlement {
   tileIndex: number;
   stockpile: Resources;
   priority: SettlementPriority;
+  mindset: CivilizationMindset;
+  rivalId: number | null;
   culture: Culture;
   leaderId: number | null;
   happiness: number;
@@ -116,6 +127,13 @@ export interface DialogueState {
   npcResponse?: string;
 }
 
+export interface ChatMessage {
+  id: number;
+  tick: number;
+  speakerId: number;
+  text: string;
+}
+
 export type AIAction = 'eat' | 'drink' | 'sleep' | 'work' | 'wander' | 'stop' | 'move' | 'act';
 
 export interface AIInterpretation {
@@ -148,6 +166,7 @@ export interface Personality {
 export interface Inhabitant {
   id: number;
   name: string;
+  gender: 'female' | 'male';
   ageYears: number;
   color: [number, number, number];
   x: number;
@@ -156,6 +175,8 @@ export interface Inhabitant {
   prevZ: number;
   needs: Needs;
   health: number;
+  infection: number;
+  virusName: string | null;
   personality: Personality;
   speed: number;
   action: InhabitantAction;
@@ -223,6 +244,8 @@ export interface WorldState {
   nextEventId: number;
   history: HistoryPoint[];
   activeDialogue: DialogueState | null;
+  chat: ChatMessage[];
+  nextChatId: number;
   nextInteractionTick: number;
   stats: WorldStats;
 }

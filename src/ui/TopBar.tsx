@@ -5,10 +5,19 @@ import { dayNumber, isNight, timeString } from '../simulation/time';
 export function TopBar({ host }: { host: SimHost }) {
   useHostVersion(host);
   const world = host.world;
+  const rival = world.settlements.some((settlement) => settlement.rivalId !== null);
 
   return (
     <header className="topbar panel">
       <div className="title">Civilization in a Box</div>
+      <div className="world-modes">
+        <button className={!rival ? 'active' : ''} onClick={() => host.newWorld(world.seed, false)}>
+          Single
+        </button>
+        <button className={rival ? 'active' : ''} onClick={() => host.newWorld(world.seed, true)}>
+          Rivals
+        </button>
+      </div>
       <div className="clock">
         <button onClick={() => host.togglePause()}>{host.speed === 0 ? '▶ Resume' : '⏸ Pause'}</button>
         {([1, 2, 4] as Speed[]).map((s) => (

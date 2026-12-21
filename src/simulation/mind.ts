@@ -1,5 +1,6 @@
 import { ACTING_TICKS, MANUAL_WALK_TICKS, THINK_TICKS } from './constants';
 import { isWalkable } from './pathfinding';
+import { eligibleMarriagePartners, marry } from './society';
 import type { AIInterpretation, Inhabitant, WorldState } from './types';
 
 function clamp(value: number, min: number, max: number): number {
@@ -63,6 +64,45 @@ function startActing(inhabitant: Inhabitant, actionText: string): void {
   inhabitant.manualTimer = 0;
 }
 
+const MARRIAGE_PATTERN = /\b(marry|marriage|wed)\b/;
+
+function marriageFailed(inhabitant: Inhabitant, message: string): false {
+  releaseControl(inhabitant);
+  inhabitant.action = 'idle';
+  inhabitant.actionTimer = 4;
+  inhabitant.lastThought = message;
+  return false;
+}
+
+function applyMarriageCommand(state: WorldState, inhabitant: Inhabitant, prompt: string): boolean {
+  const text = prompt.toLowerCase();
+  const people = state.inhabitants.filter((other) => other.id !== inhabitant.id);
+  let target = people.find((other) => text.includes(other.name.toLowerCase()));
+  if (!target) {
+    const matches = people.filter((other) => text.includes(other.name.split(' ')[0].toLowerCase()));
+    if (matches.length === 1) target = matches[0];
+  }
+  if (!target) {
+    const candidates = eligibleMarriagePartners(state, inhabitant);
+    if (candidates.length === 0) return marriageFailed(inhabitant, 'I have no eligible person to marry.');
+    const affinity = (candidate: Inhabitant): number =>
+      inhabitant.relationships.find((relationship) => relationship.id === candidate.id)?.affinity ?? 0;
+    target = candidates.reduce((best, candidate) => {
+      const candidateDistance = Math.hypot(candidate.x - inhabitant.x, candidate.z - inhabitant.z);
+      const bestDistance = Math.hypot(best.x - inhabitant.x, best.z - inhabitant.z);
+      return affinity(candidate) > affinity(best) ||
+        (affinity(candidate) === affinity(best) && candidateDistance < bestDistance)
+        ? candidate
+        : best;
+    });
+  }
+  if (!marry(state, inhabitant, target)) return marriageFailed(inhabitant, 'That marriage is not allowed.');
+  releaseControl(inhabitant);
+  startActing(inhabitant, `marry ${target.name}`);
+  inhabitant.lastThought = `I married ${target.name}.`;
+  return true;
+}
+
 export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
   const text = inhabitant.thought.toLowerCase();
   if (/\b(stop|halt|freeze)\b/.test(text)) {
@@ -105,6 +145,10 @@ export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
     releaseControl(inhabitant);
     inhabitant.action = 'seekingWork';
     inhabitant.lastThought = 'I will go to work.';
+    return;
+  }
+  if (MARRIAGE_PATTERN.test(text)) {
+    applyMarriageCommand(state, inhabitant, text);
     return;
   }
   const directions: Array<[RegExp, number, number]> = [
@@ -201,7 +245,9 @@ export function applyAIInterpretation(
     }
     case 'act': {
       const text = interpretation.actionText?.trim();
-      if (text) {
+      if (MARRIAGE_PATTERN.test(`${inhabitant.thought} ${text ?? ''}`)) {
+        applyMarriageCommand(state, inhabitant, `${inhabitant.thought} ${text ?? ''}`);
+      } else if (text) {
         startActing(inhabitant, text);
       } else {
         releaseControl(inhabitant);

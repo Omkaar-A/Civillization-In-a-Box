@@ -4,8 +4,10 @@ import {
   REGROW_EVERY_TICKS,
   WORLD_VERSION,
 } from './constants';
+import { updateRivalRelations } from './civilization';
 import { updateEconomy } from './economy';
 import { updateDialogue } from './dialogue';
+import { updateDiseases } from './disease';
 import { updateGrowth } from './growth';
 import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
@@ -17,7 +19,17 @@ import { isNight } from './time';
 import { updateTechnology } from './technology';
 import type { WorldState } from './types';
 
-export function createWorld(seed: number, width = 32, height = 32, population = 6): WorldState {
+export interface WorldOptions {
+  rival?: boolean;
+}
+
+export function createWorld(
+  seed: number,
+  width = 32,
+  height = 32,
+  population = 6,
+  options: WorldOptions = {},
+): WorldState {
   const state: WorldState = {
     version: WORLD_VERSION,
     seed,
@@ -38,6 +50,8 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
     nextEventId: 0,
     history: [],
     activeDialogue: null,
+    chat: [],
+    nextChatId: 0,
     nextInteractionTick: 0,
     stats: {
       foodEaten: 0,
@@ -59,12 +73,40 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
   };
   state.tiles = generateTiles(width, height, state);
   const homeTile = randomWalkableTile(state);
-  const settlement = createSettlement(state, homeTile);
+  const settlements = [createSettlement(state, homeTile)];
+  if (options.rival) {
+    const secondTile = randomWalkableTileFar(state, homeTile, 10);
+    const second = createSettlement(state, secondTile);
+    settlements.push(second);
+    settlements[0].rivalId = second.id;
+    settlements[0].mindset = 'warrior';
+    second.rivalId = settlements[0].id;
+    second.mindset = 'trader';
+    for (const settlement of settlements) settlement.stockpile.goods = 2;
+  }
   for (let i = 0; i < population; i++) {
-    const idx = randomWalkableTileNear(state, homeTile, 5);
+    const settlement = settlements[i % settlements.length];
+    const idx = randomWalkableTileNear(state, settlement.tileIndex, 5);
     const x = (idx % width) + 0.5;
     const z = Math.floor(idx / width) + 0.5;
-    state.inhabitants.push(createInhabitant(state, i, x, z, settlement.id));
+    const age = 20 + (i % 4);
+    const inhabitant = createInhabitant(state, i, x, z, settlement.id, age);
+    inhabitant.gender = i % 2 === 0 ? 'female' : 'male';
+    state.inhabitants.push(inhabitant);
+  }
+  const adults = state.inhabitants.filter((inhabitant) => inhabitant.ageYears >= 20);
+  for (const first of adults) {
+    for (const second of adults) {
+      if (
+        first.id >= second.id ||
+        first.gender === second.gender ||
+        first.settlementId !== second.settlementId
+      ) {
+        continue;
+      }
+      first.relationships.push({ id: second.id, affinity: 40 });
+      second.relationships.push({ id: first.id, affinity: 40 });
+    }
   }
   assignJobs(state);
   recordHistory(state);
@@ -78,6 +120,19 @@ function randomWalkableTile(state: WorldState): number {
   }
   const fallback = state.tiles.findIndex((t) => t.type !== 'water');
   return fallback >= 0 ? fallback : 0;
+}
+
+function randomWalkableTileFar(state: WorldState, center: number, minDistance: number): number {
+  const centerX = center % state.width;
+  const centerZ = Math.floor(center / state.width);
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const idx = nextInt(state, 0, state.tiles.length - 1);
+    if (state.tiles[idx].type === 'water') continue;
+    const x = idx % state.width;
+    const z = Math.floor(idx / state.width);
+    if (Math.hypot(x - centerX, z - centerZ) >= minDistance) return idx;
+  }
+  return randomWalkableTile(state);
 }
 
 function randomWalkableTileNear(state: WorldState, center: number, radius: number): number {
@@ -111,10 +166,12 @@ export function stepWorld(state: WorldState): void {
   regrowPlants(state);
   updateSettlements(state);
   if (state.tick % JOB_ASSIGN_INTERVAL === 0 || state.jobsDirty) assignJobs(state);
+  updateDiseases(state);
   for (const inhabitant of state.inhabitants) {
     stepInhabitant(state, inhabitant);
   }
   updateEconomy(state);
+  updateRivalRelations(state);
   updateGrowth(state);
   updateTechnology(state);
   updateSociety(state);

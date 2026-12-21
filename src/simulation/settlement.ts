@@ -11,6 +11,7 @@ import { hasTechnology } from './technology';
 import type {
   Building,
   BuildingType,
+  CivilizationMindset,
   Inhabitant,
   Resources,
   Settlement,
@@ -26,7 +27,13 @@ interface JobAssignment {
 }
 
 export function createSettlement(state: WorldState, tileIndex: number): Settlement {
-  const name = pick(state, SETTLEMENT_NAMES);
+  const baseName = pick(state, SETTLEMENT_NAMES);
+  let name = baseName;
+  let suffix = 2;
+  while (state.settlements.some((settlement) => settlement.name === name)) {
+    name = `${baseName} ${suffix}`;
+    suffix++;
+  }
   const tile = state.tiles[tileIndex];
   const tradition =
     tile.type === 'forest'
@@ -42,6 +49,8 @@ export function createSettlement(state: WorldState, tileIndex: number): Settleme
     tileIndex,
     stockpile: { ...INITIAL_RESOURCES },
     priority: 'balanced',
+    mindset: 'balanced',
+    rivalId: null,
     culture: { tradition, cohesion: 60, celebrations: 0 },
     leaderId: null,
     happiness: 70,
@@ -54,6 +63,7 @@ export function createSettlement(state: WorldState, tileIndex: number): Settleme
     tileIndex,
     progress: 0,
     complete: true,
+    level: 1,
   });
   recordEvent(state, 'foundation', 'Settlement founded', `${name} was founded with the ${tradition} tradition.`, settlement.id);
   return settlement;
@@ -127,15 +137,34 @@ function completeBuildings(state: WorldState, settlementId: number, type: Buildi
   );
 }
 
+function desiredTowerLevel(population: number): number {
+  if (population < 8) return 0;
+  return Math.min(5, 1 + Math.floor((population - 8) / 4));
+}
+
 export function maybeBuild(state: WorldState, settlement: Settlement): void {
   if (state.buildings.some((building) => building.settlementId === settlement.id && !building.complete)) return;
   const population = settlementMembers(state, settlement.id).length;
   const resources = settlement.stockpile;
   const has = (type: BuildingType): boolean =>
     state.buildings.some((building) => building.settlementId === settlement.id && building.type === type);
+  const tower = state.buildings.find(
+    (building) => building.settlementId === settlement.id && building.type === 'tower',
+  );
+  const towerLevel = hasTechnology(state, 'masonry') ? desiredTowerLevel(population) : 0;
+  const farmCount = completeBuildings(state, settlement.id, 'farm').length;
+  const desiredFarms = Math.max(1, Math.ceil(population / 6));
   let type: BuildingType | null = null;
 
-  if (settlement.priority === 'food' && !has('farm') && resources.food < population * 4) type = 'farm';
+  if (settlement.priority === 'food' && farmCount < desiredFarms && resources.food < population * 4) type = 'farm';
+  if (
+    !type &&
+    population >= 12 &&
+    housingCapacity(state, settlement.id) <= population &&
+    canAfford(resources, BUILDING_DEFS.apartment.materials)
+  ) {
+    type = 'apartment';
+  }
   if (!type && housingCapacity(state, settlement.id) <= population && canAfford(resources, BUILDING_DEFS.house.materials)) {
     type = 'house';
   }
@@ -143,6 +172,25 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
     type = 'lumberCamp';
   }
   if (!type && !has('quarry') && resources.stone < 10) type = 'quarry';
+  if (!type && towerLevel > 0) {
+    if (!tower && canAfford(resources, BUILDING_DEFS.tower.materials)) {
+      type = 'tower';
+    } else if (tower && (tower.level ?? 1) < towerLevel && canAfford(resources, BUILDING_DEFS.tower.materials)) {
+      payCost(resources, BUILDING_DEFS.tower.materials);
+      tower.level = towerLevel;
+      tower.complete = false;
+      tower.progress = 0;
+      state.jobsDirty = true;
+      recordEvent(
+        state,
+        'construction',
+        'Tower expansion started',
+        `${settlement.name} began raising its tower to level ${towerLevel}.`,
+        settlement.id,
+      );
+      return;
+    }
+  }
   if (!type && population >= 8 && !has('workshop') && canAfford(resources, BUILDING_DEFS.workshop.materials)) {
     type = 'workshop';
   }
@@ -152,7 +200,19 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
   if (!type && hasTechnology(state, 'metallurgy') && !has('energyPlant') && resources.minerals >= 4 && canAfford(resources, BUILDING_DEFS.energyPlant.materials)) {
     type = 'energyPlant';
   }
-  if (!type && !has('farm') && resources.food < population * 3) type = 'farm';
+  if (!type && population >= 10 && !has('market') && canAfford(resources, BUILDING_DEFS.market.materials)) {
+    type = 'market';
+  }
+  if (!type && population >= 14 && hasTechnology(state, 'writing') && !has('temple') && canAfford(resources, BUILDING_DEFS.temple.materials)) {
+    type = 'temple';
+  }
+  if (!type && population >= 16 && hasTechnology(state, 'writing') && !has('library') && canAfford(resources, BUILDING_DEFS.library.materials)) {
+    type = 'library';
+  }
+  if (!type && population >= 20 && hasTechnology(state, 'masonry') && !has('castle') && canAfford(resources, BUILDING_DEFS.castle.materials)) {
+    type = 'castle';
+  }
+  if (!type && resources.food < population * 4 && farmCount < desiredFarms) type = 'farm';
   if (!type && !has('lumberCamp') && resources.wood < 10) type = 'lumberCamp';
   if (!type && hasTechnology(state, 'metallurgy') && population >= 12 && !has('mine') && canAfford(resources, BUILDING_DEFS.mine.materials)) type = 'mine';
   if (!type || !canAfford(resources, BUILDING_DEFS[type].materials)) return;
@@ -167,6 +227,7 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
     tileIndex,
     progress: 0,
     complete: false,
+    level: type === 'tower' ? towerLevel : 1,
   });
   state.jobsDirty = true;
 }
@@ -205,7 +266,10 @@ export function assignJobs(state: WorldState): void {
     const mines = completeBuildings(state, settlement.id, 'mine');
     const workshops = completeBuildings(state, settlement.id, 'workshop');
     const energyPlants = completeBuildings(state, settlement.id, 'energyPlant');
-    const schools = completeBuildings(state, settlement.id, 'school');
+    const schools = [
+      ...completeBuildings(state, settlement.id, 'school'),
+      ...completeBuildings(state, settlement.id, 'library'),
+    ];
     const assignments: JobAssignment[] = [];
     const add = (
       occupation: Inhabitant['occupation'],
@@ -270,5 +334,17 @@ export function setSettlementPriority(
   const settlement = getSettlement(state, settlementId);
   if (!settlement) return;
   settlement.priority = priority;
+  assignJobs(state);
+}
+
+export function setSettlementMindset(
+  state: WorldState,
+  settlementId: number,
+  mindset: CivilizationMindset,
+): void {
+  const settlement = getSettlement(state, settlementId);
+  if (!settlement) return;
+  settlement.mindset = mindset;
+  settlement.priority = mindset === 'explorer' ? 'wood' : mindset === 'trader' ? 'industry' : 'balanced';
   assignJobs(state);
 }

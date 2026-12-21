@@ -79,16 +79,23 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
       if (!building || building.complete) return false;
       building.progress += (2 + Math.floor(inhabitant.skill / 30)) * leadership;
       gainSkill(inhabitant);
-      const requiredWork = BUILDING_DEFS[building.type].work * (hasTechnology(state, 'masonry') ? 0.8 : 1);
+      const requiredWork =
+        BUILDING_DEFS[building.type].work *
+        (building.type === 'tower' ? (building.level ?? 1) : 1) *
+        (hasTechnology(state, 'masonry') ? 0.8 : 1);
       if (building.progress >= requiredWork) {
         building.complete = true;
         state.stats.buildingsBuilt += 1;
         state.jobsDirty = true;
+        const buildingName =
+          building.type === 'tower'
+            ? `${BUILDING_DEFS[building.type].name} level ${building.level ?? 1}`
+            : BUILDING_DEFS[building.type].name;
         recordEvent(
           state,
           'construction',
           'Building completed',
-          `${settlement.name} completed a ${BUILDING_DEFS[building.type].name}.`,
+          `${settlement.name} completed a ${buildingName}.`,
           settlement.id,
         );
       }
@@ -124,8 +131,13 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
       return true;
     }
     case 'scholar': {
-      if (!building?.complete || (building.type !== 'camp' && building.type !== 'school')) return false;
-      const base = building.type === 'school' ? 0.5 : 0.2;
+      if (
+        !building?.complete ||
+        (building.type !== 'camp' && building.type !== 'school' && building.type !== 'library')
+      ) {
+        return false;
+      }
+      const base = building.type === 'school' ? 0.5 : building.type === 'library' ? 0.4 : 0.2;
       state.technology.research += base * (0.5 + inhabitant.skill / 100) * leadership;
       gainSkill(inhabitant, 0.1);
       return true;
@@ -167,10 +179,13 @@ function transportResources(state: WorldState): void {
 function trade(state: WorldState): void {
   for (const settlement of state.settlements) {
     const resources = settlement.stockpile;
+    const hasMarket = state.buildings.some(
+      (building) => building.settlementId === settlement.id && building.type === 'market' && building.complete,
+    );
     if (resources.goods >= 2) {
       resources.goods -= 2;
-      resources.currency += resources.food < 10 ? 4 : 3;
-      state.stats.tradeVolume += 2;
+      resources.currency += (resources.food < 10 ? 4 : 3) + (hasMarket ? 1 : 0);
+      state.stats.tradeVolume += 2 + (hasMarket ? 1 : 0);
     }
     if (resources.food < 8 && resources.currency >= 3) {
       resources.currency -= 3;

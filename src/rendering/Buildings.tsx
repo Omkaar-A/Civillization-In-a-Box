@@ -41,7 +41,11 @@ function BuildingMesh({
 
   return (
     <group position={[x, sampleHeight(x, z), z]}>
-      {building.complete ? <CompleteBuilding type={building.type} /> : <Construction ratio={ratio} />}
+      {building.complete ? (
+        <CompleteBuilding type={building.type} level={building.level ?? 1} />
+      ) : (
+        <Construction ratio={ratio} />
+      )}
     </group>
   );
 }
@@ -110,7 +114,7 @@ function Smoke({ position }: { position: [number, number, number] }) {
   );
 }
 
-function CompleteBuilding({ type }: { type: BuildingType }) {
+function CompleteBuilding({ type, level }: { type: BuildingType; level: number }) {
   switch (type) {
     case 'camp':
       return (
@@ -307,6 +311,150 @@ function CompleteBuilding({ type }: { type: BuildingType }) {
           <mesh position={[0, 0.95, 0.25]} castShadow>
             <cylinderGeometry args={[0.08, 0.1, 0.12, 8]} />
             <meshStandardMaterial color="#ffd54f" metalness={0.5} roughness={0.4} />
+          </mesh>
+        </group>
+      );
+    case 'tower': {
+      const floors = Math.max(1, Math.min(5, Math.round(level)));
+      return (
+        <group>
+          <mesh position={[0, 0.06, 0]} receiveShadow>
+            <boxGeometry args={[1, 0.12, 1]} />
+            <meshStandardMaterial color="#8f8f8f" roughness={1} />
+          </mesh>
+          {Array.from({ length: floors }, (_, index) => (
+            <group key={index}>
+              <mesh position={[0, 0.32 + index * 0.58, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.78 - index * 0.05, 0.54, 0.78 - index * 0.05]} />
+                <meshStandardMaterial
+                  color={index % 2 === 0 ? '#c4a7ff' : '#b8a2e8'}
+                  roughness={0.8}
+                />
+              </mesh>
+              <Window position={[0, 0.34 + index * 0.58, 0.405 - index * 0.025]} />
+            </group>
+          ))}
+          <mesh position={[0, 0.26 + floors * 0.58, 0]} castShadow>
+            <coneGeometry args={[0.42, 0.5, 4]} />
+            <meshStandardMaterial color="#6d5a8c" roughness={0.7} />
+          </mesh>
+        </group>
+      );
+    }
+    case 'market':
+      return (
+        <group>
+          <mesh position={[0, 0.04, 0]} receiveShadow>
+            <boxGeometry args={[1, 0.08, 1]} />
+            <meshStandardMaterial color="#8f8f8f" roughness={1} />
+          </mesh>
+          {[-0.28, 0.28].map((x) => (
+            <group key={x}>
+              <mesh position={[x, 0.22, 0]} castShadow>
+                <boxGeometry args={[0.36, 0.28, 0.5]} />
+                <meshStandardMaterial color="#b08a5a" roughness={0.9} />
+              </mesh>
+              <mesh position={[x, 0.48, 0]} rotation={[0, 0, Math.PI / 4]} castShadow>
+                <coneGeometry args={[0.32, 0.25, 4]} />
+                <meshStandardMaterial color={x < 0 ? '#a85d4a' : '#4b7a9a'} roughness={0.8} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 0.18, 0.35]} castShadow>
+            <boxGeometry args={[0.18, 0.18, 0.18]} />
+            <meshStandardMaterial color="#6b4f3a" roughness={0.9} />
+          </mesh>
+        </group>
+      );
+    case 'temple':
+      return (
+        <group>
+          <mesh position={[0, 0.06, 0]} receiveShadow>
+            <boxGeometry args={[1, 0.12, 0.85]} />
+            <meshStandardMaterial color="#8f8f8f" roughness={1} />
+          </mesh>
+          {[-0.33, 0.33].map((x) =>
+            [-0.25, 0.25].map((z) => (
+              <mesh key={`${x}-${z}`} position={[x, 0.45, z]} castShadow>
+                <cylinderGeometry args={[0.07, 0.09, 0.7, 8]} />
+                <meshStandardMaterial color="#d9d0b8" roughness={0.85} />
+              </mesh>
+            )),
+          )}
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <boxGeometry args={[0.9, 0.12, 0.7]} />
+            <meshStandardMaterial color="#c4b89a" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 1.02, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
+            <coneGeometry args={[0.55, 0.35, 4]} />
+            <meshStandardMaterial color="#8a4f3d" roughness={0.8} />
+          </mesh>
+        </group>
+      );
+    case 'library':
+      return (
+        <group>
+          <mesh position={[0, 0.06, 0]} receiveShadow>
+            <boxGeometry args={[1, 0.12, 0.9]} />
+            <meshStandardMaterial color="#8f8f8f" roughness={1} />
+          </mesh>
+          <mesh position={[0, 0.4, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.9, 0.65, 0.75]} />
+            <meshStandardMaterial color="#9a7b5a" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.78, 0]} castShadow>
+            <boxGeometry args={[1, 0.1, 0.85]} />
+            <meshStandardMaterial color="#4b4b4b" roughness={0.8} />
+          </mesh>
+          <Window position={[-0.25, 0.45, 0.39]} />
+          <Window position={[0.25, 0.45, 0.39]} />
+          <mesh position={[0, 0.28, 0.39]}>
+            <boxGeometry args={[0.2, 0.35, 0.03]} />
+            <meshStandardMaterial color="#5d4632" roughness={0.9} />
+          </mesh>
+        </group>
+      );
+    case 'apartment':
+      return (
+        <group>
+          {Array.from({ length: 3 }, (_, index) => (
+            <group key={index}>
+              <mesh position={[0, 0.25 + index * 0.45, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.85, 0.42, 0.75]} />
+                <meshStandardMaterial color={index % 2 === 0 ? '#d9c89a' : '#c4b89a'} roughness={0.85} />
+              </mesh>
+              <Window position={[-0.22, 0.27 + index * 0.45, 0.39]} />
+              <Window position={[0.22, 0.27 + index * 0.45, 0.39]} />
+            </group>
+          ))}
+          <mesh position={[0, 1.35, 0]} castShadow>
+            <boxGeometry args={[0.95, 0.08, 0.85]} />
+            <meshStandardMaterial color="#4b4b4b" roughness={0.8} />
+          </mesh>
+        </group>
+      );
+    case 'castle':
+      return (
+        <group>
+          <mesh position={[0, 0.3, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.9, 0.55, 0.9]} />
+            <meshStandardMaterial color="#8f8f8f" roughness={1} />
+          </mesh>
+          {[-0.42, 0.42].map((x) =>
+            [-0.42, 0.42].map((z) => (
+              <mesh key={`${x}-${z}`} position={[x, 0.55, z]} castShadow>
+                <cylinderGeometry args={[0.16, 0.2, 0.9, 8]} />
+                <meshStandardMaterial color="#777777" roughness={1} />
+                <mesh position={[0, 0.55, 0]}>
+                  <coneGeometry args={[0.22, 0.35, 8]} />
+                  <meshStandardMaterial color="#4b4b4b" roughness={0.8} />
+                </mesh>
+              </mesh>
+            )),
+          )}
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <boxGeometry args={[0.45, 0.5, 0.45]} />
+            <meshStandardMaterial color="#999999" roughness={1} />
           </mesh>
         </group>
       );

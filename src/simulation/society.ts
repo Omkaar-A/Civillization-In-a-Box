@@ -1,4 +1,10 @@
-import { CELEBRATION_INTERVAL, MATURITY_AGE, SOCIETY_INTERVAL } from './constants';
+import {
+  CELEBRATION_INTERVAL,
+  MARRIAGE_MAX_AGE,
+  MARRIAGE_MIN_AGE,
+  MATURITY_AGE,
+  SOCIETY_INTERVAL,
+} from './constants';
 import { hasRecentEvent, recordEvent } from './events';
 import { nextFloat } from './rng';
 import { settlementMembers } from './settlement';
@@ -24,6 +30,67 @@ export function adjustAffinity(first: Inhabitant, second: Inhabitant, amount: nu
 
 function affinity(first: Inhabitant, second: Inhabitant): number {
   return first.relationships.find((item) => item.id === second.id)?.affinity ?? 0;
+}
+
+function hasAncestor(state: WorldState, inhabitant: Inhabitant, ancestorId: number): boolean {
+  const visited = new Set<number>([inhabitant.id]);
+  const stack = [...inhabitant.parents];
+  while (stack.length > 0) {
+    const id = stack.pop()!;
+    if (id === ancestorId) return true;
+    if (visited.has(id)) continue;
+    visited.add(id);
+    const parent = state.inhabitants[id];
+    if (parent) stack.push(...parent.parents);
+  }
+  return false;
+}
+
+export function areRelated(state: WorldState, first: Inhabitant, second: Inhabitant): boolean {
+  if (first.id === second.id) return true;
+  if (hasAncestor(state, first, second.id) || hasAncestor(state, second, first.id)) return true;
+  const firstParents = new Set(first.parents);
+  return second.parents.some((parentId) => firstParents.has(parentId));
+}
+
+export function isMarriageEligible(state: WorldState, first: Inhabitant, second: Inhabitant): boolean {
+  return (
+    first.alive &&
+    second.alive &&
+    first.id !== second.id &&
+    first.gender !== second.gender &&
+    first.ageYears >= MARRIAGE_MIN_AGE &&
+    first.ageYears < MARRIAGE_MAX_AGE &&
+    second.ageYears >= MARRIAGE_MIN_AGE &&
+    second.ageYears < MARRIAGE_MAX_AGE &&
+    !areRelated(state, first, second)
+  );
+}
+
+export function canMarry(state: WorldState, first: Inhabitant, second: Inhabitant): boolean {
+  return first.partnerId === null && second.partnerId === null && isMarriageEligible(state, first, second);
+}
+
+export function marry(state: WorldState, first: Inhabitant, second: Inhabitant): boolean {
+  if (!canMarry(state, first, second)) return false;
+  first.partnerId = second.id;
+  second.partnerId = first.id;
+  adjustAffinity(first, second, 10);
+  const settlement = state.settlements.find((item) => item.id === first.settlementId);
+  recordEvent(
+    state,
+    'marriage',
+    'A marriage formed',
+    `${first.name} and ${second.name} married in ${settlement?.name ?? 'the civilization'}.`,
+    first.settlementId,
+  );
+  return true;
+}
+
+export function eligibleMarriagePartners(state: WorldState, inhabitant: Inhabitant): Inhabitant[] {
+  return state.inhabitants.filter(
+    (other) => other.id !== inhabitant.id && canMarry(state, inhabitant, other),
+  );
 }
 
 function updateLeadership(state: WorldState, settlement: Settlement): void {
@@ -55,11 +122,11 @@ function updateLeadership(state: WorldState, settlement: Settlement): void {
 function updateRelationships(state: WorldState, settlement: Settlement): void {
   const members = settlementMembers(state, settlement.id);
   for (const inhabitant of members) {
-    if (
-      inhabitant.partnerId !== null &&
-      !members.some((member) => member.id === inhabitant.partnerId)
-    ) {
+    if (inhabitant.partnerId === null) continue;
+    const partner = state.inhabitants[inhabitant.partnerId];
+    if (!partner || !isMarriageEligible(state, inhabitant, partner)) {
       inhabitant.partnerId = null;
+      if (partner?.partnerId === inhabitant.id) partner.partnerId = null;
     }
   }
   for (let i = 0; i < members.length; i++) {
@@ -73,24 +140,8 @@ function updateRelationships(state: WorldState, settlement: Settlement): void {
         adjustAffinity(first, second, sharedWork ? 2 : 1);
       }
       const currentAffinity = affinity(first, second);
-      if (
-        currentAffinity >= 60 &&
-        first.partnerId === null &&
-        second.partnerId === null &&
-        first.ageYears >= 20 &&
-        first.ageYears <= 50 &&
-        second.ageYears >= 20 &&
-        second.ageYears <= 50
-      ) {
-        first.partnerId = second.id;
-        second.partnerId = first.id;
-        recordEvent(
-          state,
-          'bond',
-          'A partnership formed',
-          `${first.name} and ${second.name} formed a partnership in ${settlement.name}.`,
-          settlement.id,
-        );
+      if (currentAffinity >= 60 && canMarry(state, first, second)) {
+        marry(state, first, second);
       }
       if (
         currentAffinity < 20 &&
@@ -115,15 +166,22 @@ function updateRelationships(state: WorldState, settlement: Settlement): void {
 function updateCulture(state: WorldState, settlement: Settlement): void {
   const members = settlementMembers(state, settlement.id);
   if (members.length === 0) return;
+  const hasTemple = state.buildings.some(
+    (building) => building.settlementId === settlement.id && building.type === 'temple' && building.complete,
+  );
   if (settlement.stockpile.food < members.length * 2) {
     settlement.culture.cohesion = clamp(settlement.culture.cohesion - 0.2, 0, 100);
-  } else if (state.environmentHealth > 60) {
-    settlement.culture.cohesion = clamp(settlement.culture.cohesion + 0.05, 0, 100);
+  } else if (state.environmentHealth > 60 || hasTemple) {
+    settlement.culture.cohesion = clamp(settlement.culture.cohesion + (hasTemple ? 0.15 : 0.05), 0, 100);
   }
   const averageNeeds =
     members.reduce((sum, inhabitant) => sum + inhabitant.needs.food + inhabitant.needs.water + inhabitant.needs.rest, 0) /
     (members.length * 3);
-  settlement.happiness = clamp(averageNeeds * 0.5 + settlement.culture.cohesion * 0.3 + state.environmentHealth * 0.2, 0, 100);
+  settlement.happiness = clamp(
+    averageNeeds * 0.5 + settlement.culture.cohesion * 0.3 + state.environmentHealth * 0.2 + (hasTemple ? 2 : 0),
+    0,
+    100,
+  );
 
   if (
     state.tick % CELEBRATION_INTERVAL === 0 &&

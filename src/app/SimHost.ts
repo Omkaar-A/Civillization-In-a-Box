@@ -10,9 +10,9 @@ import {
   stopManual,
 } from '../simulation/mind';
 import { deleteSave, loadGame, renameSave, saveGame } from '../simulation/save';
-import { setSettlementPriority } from '../simulation/settlement';
+import { setSettlementMindset, setSettlementPriority } from '../simulation/settlement';
 import { discoverTechnology } from '../simulation/technology';
-import type { SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
+import type { CivilizationMindset, SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
 import { interpretWithAI } from './ai';
 
 export type Speed = 0 | 1 | 2 | 4;
@@ -168,6 +168,11 @@ export class SimHost {
     this.emit();
   }
 
+  setMindset(settlementId: number, mindset: CivilizationMindset): void {
+    setSettlementMindset(this.world, settlementId, mindset);
+    this.emit();
+  }
+
   unlockTechnology(id: TechnologyId): void {
     discoverTechnology(this.world, id);
     this.emit();
@@ -202,8 +207,8 @@ export class SimHost {
     this.emit();
   }
 
-  newWorld(seed: number): void {
-    this.replaceWorld(createWorld(seed));
+  newWorld(seed: number, rival = false): void {
+    this.replaceWorld(createWorld(seed, 32, 32, 6, { rival }));
   }
 
   load(name: string): boolean {

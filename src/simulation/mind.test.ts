@@ -66,6 +66,33 @@ describe('mind and body control', () => {
     expect(inhabitant.action).toBe('idle');
   });
 
+  it('marries an eligible person from a brain prompt', () => {
+    const state = createWorld(16, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.ageYears = 25;
+    second.ageYears = 25;
+
+    beginThought(first, `marry with ${second.name}`);
+    applyThought(state, first);
+    expect(first.partnerId).toBe(second.id);
+    expect(second.partnerId).toBe(first.id);
+    expect(first.lastThought).toBe(`I married ${second.name}.`);
+  });
+
+  it('does not kill an inhabitant while an AI thought is pending', () => {
+    const state = createWorld(17, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    inhabitant.health = 0.1;
+    inhabitant.needs = { food: 0, water: 0, rest: 0 };
+    inhabitant.thoughtTimer = -1;
+
+    stepWorld(state);
+    expect(inhabitant.alive).toBe(true);
+    expect(state.stats.deaths).toBe(0);
+  });
+
   it('moves relative to the first-person view', () => {
     const host = new SimHost(createWorld(14, 16, 16, 1));
     host.enterMind(0);

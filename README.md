@@ -30,9 +30,16 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Historical trend graphs for population, satisfaction, environment, and stored food
 - Automatic daily saves, named saves, renaming, and migration for older save files
 - **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
-- Type a thought such as `eat`, `work`, `sleep`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
+- Marriage requires opposite genders, unrelated partners, and ages 20–29; partnerships end at 30.
+- Inhabitants age, spread infections, and die from illness after 80; younger people can recover from infections.
+- Settlements build and upgrade towers as their population grows, and every inhabitant receives a unique name.
+- Type a thought such as `eat`, `work`, `sleep`, `marry`, `marry with <name>`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
+- Mind control opens a clean full-screen action bar with a persistent conversation chat
+- Markets, temples, libraries, apartments, and castles add trade, research, cohesion, and housing
+- Single/Rivals mode supports Balanced, Explorer, Trader, and Warrior mindsets with raids and trade
+- High-DPI rendering and ACES filmic tone mapping improve HDR/4K output
 - Detailed houses, farms, workshops, mines, schools, animated smoke, trees with trunks, and a custom favicon
 
 ## Architecture

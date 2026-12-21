@@ -52,4 +52,18 @@ describe('AI interpretation', () => {
     expect(inhabitant.action).toBe('acting');
     expect(inhabitant.actionText).toBe('fart');
   });
+
+  it('applies an AI marriage response', () => {
+    const state = createWorld(52, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.ageYears = 25;
+    second.ageYears = 25;
+    first.thought = `marry with ${second.name}`;
+
+    applyAIInterpretation(state, first, { action: 'act', actionText: 'marry' });
+    expect(first.partnerId).toBe(second.id);
+    expect(second.partnerId).toBe(first.id);
+  });
 });

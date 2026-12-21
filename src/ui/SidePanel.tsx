@@ -5,7 +5,7 @@ import { BrainPanel } from './BrainPanel';
 import { HistoryChart } from './HistoryChart';
 import { housingCapacity, settlementMembers } from '../simulation/settlement';
 import { canDiscoverTechnology, TECHNOLOGIES, TECHNOLOGY_ORDER } from '../simulation/technology';
-import type { Inhabitant, Needs, Resources, SettlementPriority } from '../simulation/types';
+import type { CivilizationMindset, Inhabitant, Needs, Resources, SettlementPriority } from '../simulation/types';
 
 function NeedBar({ label, value, className }: { label: string; value: number; className: string }) {
   return (
@@ -55,11 +55,18 @@ function SelectedDetail({
           <div className="detail-row">
             {OCCUPATION_LABELS[inh.occupation]} · Skill {Math.round(inh.skill)} · Age {inh.ageYears.toFixed(1)}
           </div>
-          <div className="detail-row">{settlement?.name ?? 'Unaffiliated'}</div>
+          <div className="detail-row">
+            Gender {inh.gender} · {settlement?.name ?? 'Unaffiliated'}
+          </div>
           <div className="detail-row">
             Education {Math.round(inh.education)}% · Partner {partner?.name ?? 'None'}
           </div>
           <NeedBar label="Health" value={inh.health} className="rest" />
+          {inh.infection > 0 && (
+            <div className="detail-row">
+              Infection: {inh.virusName ?? 'Unknown'} · {Math.round(inh.infection)}%
+            </div>
+          )}
           <NeedBar label="Food" value={inh.needs.food} className="food" />
           <NeedBar label="Water" value={inh.needs.water} className="water" />
           <NeedBar label="Rest" value={inh.needs.rest} className="rest" />
@@ -87,6 +94,7 @@ const RESOURCE_LABELS: Array<[keyof Resources, string]> = [
 ];
 
 const PRIORITIES: SettlementPriority[] = ['balanced', 'food', 'wood', 'industry'];
+const MINDSETS: CivilizationMindset[] = ['balanced', 'explorer', 'trader', 'warrior'];
 
 export function SidePanel({ host }: { host: SimHost }) {
   useHostVersion(host);
@@ -169,6 +177,23 @@ export function SidePanel({ host }: { host: SimHost }) {
               <div className="settlement-culture">
                 {leader ? `Leader: ${leader.name}` : 'No leader'} · {settlement.culture.tradition} · Cohesion{' '}
                 {Math.round(settlement.culture.cohesion)} · Happiness {Math.round(settlement.happiness)}
+              </div>
+              <div className="settlement-culture">
+                Mindset: {settlement.mindset}
+                {settlement.rivalId !== null
+                  ? ` · Rival: ${world.settlements.find((item) => item.id === settlement.rivalId)?.name ?? 'Unknown'}`
+                  : ''}
+              </div>
+              <div className="priority-buttons">
+                {MINDSETS.map((mindset) => (
+                  <button
+                    key={mindset}
+                    className={settlement.mindset === mindset ? 'active' : ''}
+                    onClick={() => host.setMindset(settlement.id, mindset)}
+                  >
+                    {mindset}
+                  </button>
+                ))}
               </div>
               <div className="priority-buttons">
                 {PRIORITIES.map((priority) => (
