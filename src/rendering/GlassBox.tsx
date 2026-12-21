@@ -24,14 +24,15 @@ export function GlassBox({ width, height }: { width: number; height: number }) {
         <meshPhysicalMaterial
           color="#cfe8ff"
           transparent
-          opacity={0.1}
-          roughness={0.05}
+          opacity={0.18}
+          roughness={0.06}
           metalness={0}
-          transmission={0.35}
-          thickness={0.4}
-          ior={1.5}
+          transmission={0.75}
+          thickness={0.8}
+          ior={1.45}
           clearcoat={1}
-          clearcoatRoughness={0.08}
+          clearcoatRoughness={0.04}
+          envMapIntensity={1.2}
           side={THREE.DoubleSide}
           depthWrite={false}
         />
@@ -41,7 +42,7 @@ export function GlassBox({ width, height }: { width: number; height: number }) {
       </lineSegments>
       <mesh position={[width / 2, -0.45, height / 2]} receiveShadow>
         <boxGeometry args={[width + 1.4, 0.9, height + 1.4]} />
-        <meshStandardMaterial color="#262b33" roughness={0.7} />
+        <meshPhysicalMaterial color="#30363f" roughness={0.35} metalness={0.25} clearcoat={0.4} />
       </mesh>
     </group>
   );

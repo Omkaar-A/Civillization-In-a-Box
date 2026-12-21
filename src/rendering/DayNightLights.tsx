@@ -7,6 +7,7 @@ import { timeOfDay } from '../simulation/time';
 export function DayNightLights({ host }: { host: SimHost }) {
   const sun = useRef<THREE.DirectionalLight>(null!);
   const ambient = useRef<THREE.AmbientLight>(null!);
+  const hemisphere = useRef<THREE.HemisphereLight>(null!);
   const { scene } = useThree();
   const target = useMemo(() => new THREE.Object3D(), []);
   const daySky = useMemo(() => new THREE.Color('#9db8d2'), []);
@@ -22,14 +23,16 @@ export function DayNightLights({ host }: { host: SimHost }) {
     if (!light) return;
     if (daylight > 0.02) {
       light.position.set(Math.cos(angle) * 50, Math.sin(angle) * 50, 25);
-      light.intensity = 0.25 + daylight * 1.1;
+      light.intensity = 0.35 + daylight * 1.45;
       light.color.copy(sunNight).lerp(sunDay, daylight);
     } else {
       light.position.set(-30, 45, -20);
-      light.intensity = 0.22;
+      light.intensity = 0.28;
       light.color.copy(sunNight);
     }
     if (ambient.current) ambient.current.intensity = 0.12 + daylight * 0.3;
+    if (hemisphere.current) hemisphere.current.intensity = 0.25 + daylight * 0.45;
+    if (scene.fog instanceof THREE.Fog) scene.fog.color.lerpColors(nightSky, daySky, daylight);
     const background = scene.background;
     if (background instanceof THREE.Color) {
       background.lerpColors(nightSky, daySky, daylight);
@@ -40,6 +43,8 @@ export function DayNightLights({ host }: { host: SimHost }) {
     <>
       <primitive object={target} position={[host.world.width / 2, 0, host.world.height / 2]} />
       <ambientLight ref={ambient} intensity={0.4} />
+      <hemisphereLight ref={hemisphere} args={['#d9e8ff', '#3b4a3a', 0.45]} />
+      <directionalLight position={[-25, 18, -30]} intensity={0.25} color="#b7d4ff" />
       <directionalLight
         ref={sun}
         castShadow
@@ -52,7 +57,10 @@ export function DayNightLights({ host }: { host: SimHost }) {
         shadow-camera-right={28}
         shadow-camera-top={28}
         shadow-camera-bottom={-28}
+        shadow-camera-near={1}
         shadow-camera-far={150}
+        shadow-bias={-0.0002}
+        shadow-normalBias={0.025}
       />
     </>
   );

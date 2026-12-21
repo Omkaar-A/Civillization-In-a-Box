@@ -9,7 +9,7 @@ export function TerrainMesh({ host }: { host: SimHost }) {
 
   return (
     <mesh geometry={geometry} receiveShadow>
-      <meshStandardMaterial vertexColors roughness={0.95} metalness={0} />
+      <meshStandardMaterial vertexColors roughness={0.88} metalness={0.02} />
     </mesh>
   );
 }

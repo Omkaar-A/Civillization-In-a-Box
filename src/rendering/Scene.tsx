@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { SimHost } from '../app/SimHost';
 import { useWorldVersion } from '../app/hooks';
 import { DayNightLights } from './DayNightLights';
+import { EventMarkers } from './EventMarkers';
 import { CameraRig } from './CameraRig';
 import { Buildings } from './Buildings';
 import { GlassBox } from './GlassBox';
@@ -25,11 +26,13 @@ export function Scene({ host }: { host: SimHost }) {
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.15;
+        gl.toneMappingExposure = 1.25;
         gl.outputColorSpace = THREE.SRGBColorSpace;
+        gl.shadowMap.type = THREE.PCFSoftShadowMap;
       }}
     >
       <color attach="background" args={['#0b1020']} />
+      <fog attach="fog" args={['#9db8d2', 55, 160]} />
       <DayNightLights host={host} />
       <SimRunner host={host} />
       <CameraRig host={host} />
@@ -37,6 +40,7 @@ export function Scene({ host }: { host: SimHost }) {
       <Vegetation host={host} />
       <Water host={host} />
       <Buildings host={host} />
+      <EventMarkers host={host} />
       <GlassBox width={width} height={height} />
       <Inhabitants host={host} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[width / 2, -0.92, height / 2]} receiveShadow>

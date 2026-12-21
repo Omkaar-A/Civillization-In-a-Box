@@ -758,3 +758,77 @@ button.close {
   border-color: #c4a7ff;
   box-shadow: 0 0 0 2px rgba(196, 167, 255, 0.25);
 }
+
+.event-notifications {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.event-toast {
+  position: absolute;
+  top: 84px;
+  right: 16px;
+  width: min(360px, calc(100% - 32px));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(124, 196, 255, 0.45);
+  border-radius: 10px;
+  background: rgba(17, 22, 30, 0.94);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+}
+
+.event-toast-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.event-toast-heading strong {
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.event-toast-heading span {
+  color: #9fb7c9;
+  font-size: 11px;
+}
+
+.event-toast p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #d5e1ec;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.event-toast button {
+  grid-column: 2;
+  grid-row: 1;
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.event-marriage {
+  border-color: rgba(255, 143, 199, 0.65);
+}
+
+.event-birth {
+  border-color: rgba(139, 196, 139, 0.65);
+}
+
+.event-death {
+  border-color: rgba(255, 107, 107, 0.65);
+}
+
+.event-celebration {
+  border-color: rgba(255, 213, 79, 0.65);
+}

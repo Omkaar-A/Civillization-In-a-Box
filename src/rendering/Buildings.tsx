@@ -71,7 +71,7 @@ function Window({ position }: { position: [number, number, number] }) {
   return (
     <mesh position={position}>
       <boxGeometry args={[0.14, 0.14, 0.03]} />
-      <meshStandardMaterial color="#9fd8ff" emissive="#5aa9e6" emissiveIntensity={0.25} roughness={0.2} />
+      <meshStandardMaterial color="#b9e5ff" emissive="#5aa9e6" emissiveIntensity={0.4} roughness={0.12} metalness={0.1} />
     </mesh>
   );
 }
