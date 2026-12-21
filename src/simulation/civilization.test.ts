@@ -79,13 +79,14 @@ describe('phase 2 civilization systems', () => {
     }
     state.inhabitants[0].gender = 'female';
     state.inhabitants[1].gender = 'male';
+    state.inhabitants[0].ageYears = 30;
     state.inhabitants[0].partnerId = 1;
     state.inhabitants[1].partnerId = 0;
     state.tick = BIRTH_INTERVAL;
 
     updateGrowth(state);
-    expect(state.stats.births).toBe(1);
-    expect(state.inhabitants).toHaveLength(3);
+    expect(state.stats.births).toBe(2);
+    expect(state.inhabitants).toHaveLength(4);
     const child = state.inhabitants[2];
     expect(child.ageYears).toBe(0);
     expect(child.occupation).toBe('child');

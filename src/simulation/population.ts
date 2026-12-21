@@ -51,10 +51,11 @@ export function createInhabitant(
   const diligence = nextFloat(state);
   const age = ageYears ?? 18 + nextFloat(state) * 11;
   const child = age < MATURITY_AGE;
+  const gender = id % 2 === 0 ? 'female' : 'male';
   return {
     id,
-    name: createUniqueName(state),
-    gender: id % 2 === 0 ? 'female' : 'male',
+    name: createUniqueName(state, gender),
+    gender,
     ageYears: age,
     color: pick(state, COLORS),
     x,
@@ -97,6 +98,7 @@ export function createInhabitant(
     manualTimer: 0,
     relationships: [],
     partnerId: null,
+    marriageCount: 0,
     education: child ? 0 : 10 + nextFloat(state) * 20,
     facing: 0,
     actionText: '',
@@ -472,8 +474,23 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     return;
   }
   if (inh.playerControlled) {
-    updateManualControl(state, inh);
-    return;
+    const needsAction =
+      inh.action === 'eating' ||
+      inh.action === 'drinking' ||
+      inh.action === 'sleeping' ||
+      inh.action === 'seekingFood' ||
+      inh.action === 'seekingWater';
+    const needsUrgent =
+      inh.needs.water < 30 ||
+      inh.needs.food < 30 ||
+      inh.needs.rest < 25 ||
+      (isNight(state) && inh.needs.rest < 70);
+    if (needsUrgent && !needsAction) {
+      decide(state, inh);
+    } else if (!needsAction) {
+      updateManualControl(state, inh);
+      return;
+    }
   }
 
   switch (inh.action) {

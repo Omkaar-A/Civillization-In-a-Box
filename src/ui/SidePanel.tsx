@@ -3,6 +3,7 @@ import { useHostVersion } from '../app/hooks';
 import { actionLabel, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
 import { BrainPanel } from './BrainPanel';
 import { HistoryChart } from './HistoryChart';
+import { HistoryTimeline } from './HistoryTimeline';
 import { housingCapacity, settlementMembers } from '../simulation/settlement';
 import { canDiscoverTechnology, TECHNOLOGIES, TECHNOLOGY_ORDER } from '../simulation/technology';
 import type { CivilizationMindset, Inhabitant, Needs, Resources, SettlementPriority } from '../simulation/types';
@@ -212,15 +213,7 @@ export function SidePanel({ host }: { host: SimHost }) {
       </div>
 
       <h3>History</h3>
-      <div className="event-list">
-        {world.events.slice(-8).reverse().map((event) => (
-          <div className="event" key={event.id}>
-            <strong>Day {event.day}: {event.title}</strong>
-            <span>{event.description}</span>
-          </div>
-        ))}
-        {world.events.length === 0 && <div className="detail-row">No historical events yet.</div>}
-      </div>
+      <HistoryTimeline points={world.history} events={world.events} />
 
       <h3>Trends</h3>
       <HistoryChart points={world.history} dataKey="population" label="Population" color="#7cc4ff" />

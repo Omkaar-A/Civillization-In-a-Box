@@ -4,6 +4,7 @@ import { updateDiseases } from './disease';
 import { createWorld, stepWorld } from './engine';
 import { createInhabitant } from './population';
 import { housingCapacity, maybeBuild } from './settlement';
+import { ensureUniqueNames, isNameForGender } from './names';
 import type { Building } from './types';
 
 function completeHouse(id: number, settlementId: number, tileIndex: number): Building {
@@ -23,6 +24,19 @@ describe('realistic civilization rules', () => {
     const state = createWorld(60, 16, 16, 50);
     const names = state.inhabitants.map((inhabitant) => inhabitant.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('uses gender-appropriate names and repairs mismatched save names', () => {
+    const state = createWorld(65, 16, 16, 50);
+    for (const inhabitant of state.inhabitants) {
+      expect(isNameForGender(inhabitant.name, inhabitant.gender)).toBe(true);
+    }
+    const male = state.inhabitants.find((inhabitant) => inhabitant.gender === 'male')!;
+    male.name = 'Zora Stone';
+    ensureUniqueNames(state);
+    expect(isNameForGender(male.name, male.gender)).toBe(true);
+    expect(isNameForGender('Zora Stone', 'male')).toBe(false);
+    expect(isNameForGender('Zora Stone', 'female')).toBe(true);
   });
 
   it('adds housing capacity from apartments', () => {

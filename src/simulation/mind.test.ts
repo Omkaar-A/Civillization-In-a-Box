@@ -123,6 +123,30 @@ describe('mind and body control', () => {
     expect(state.stats.deaths).toBe(0);
   });
 
+  it('keeps basic needs active during manual control', () => {
+    const state = createWorld(23, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    const settlement = state.settlements[0];
+    const tileX = settlement.tileIndex % state.width;
+    const tileZ = Math.floor(settlement.tileIndex / state.width);
+    inhabitant.x = tileX + 0.5;
+    inhabitant.z = tileZ + 0.5;
+    inhabitant.prevX = inhabitant.x;
+    inhabitant.prevZ = inhabitant.z;
+    inhabitant.ageYears = 25;
+    inhabitant.health = 100;
+    inhabitant.needs = { food: 100, water: 100, rest: 100 };
+    inhabitant.playerControlled = true;
+    inhabitant.action = 'idle';
+    inhabitant.actionTimer = 9999;
+    settlement.stockpile.food = 1000;
+
+    for (let i = 0; i < 300; i++) stepWorld(state);
+
+    expect(inhabitant.alive).toBe(true);
+    expect(state.stats.deaths).toBe(0);
+  });
+
   it('moves relative to the first-person view', () => {
     const host = new SimHost(createWorld(14, 16, 16, 1));
     host.enterMind(0);
