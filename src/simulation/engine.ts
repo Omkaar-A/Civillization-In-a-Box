@@ -11,6 +11,7 @@ import { updateDiseases } from './disease';
 import { updateGrowth } from './growth';
 import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
+import { ensureUniqueNames } from './names';
 import { nextInt } from './rng';
 import { assignJobs, createSettlement, updateSettlements } from './settlement';
 import { updateSociety } from './society';
@@ -91,7 +92,6 @@ export function createWorld(
     const z = Math.floor(idx / width) + 0.5;
     const age = 20 + (i % 4);
     const inhabitant = createInhabitant(state, i, x, z, settlement.id, age);
-    inhabitant.gender = i % 2 === 0 ? 'female' : 'male';
     state.inhabitants.push(inhabitant);
   }
   const adults = state.inhabitants.filter((inhabitant) => inhabitant.ageYears >= 20);
@@ -108,6 +108,7 @@ export function createWorld(
       second.relationships.push({ id: first.id, affinity: 40 });
     }
   }
+  ensureUniqueNames(state);
   assignJobs(state);
   recordHistory(state);
   return state;

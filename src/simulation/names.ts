@@ -4,23 +4,24 @@ import type { WorldState } from './types';
 type Gender = 'female' | 'male';
 
 const FEMALE_NAMES = [
-  'Ada', 'Cora', 'Freya', 'Hana', 'Jana', 'Lena', 'Nora', 'Pia', 'Rhea', 'Tala',
-  'Vera', 'Yara', 'Zora', 'Alba', 'Cyra', 'Esme', 'Greta', 'Ingrid', 'Katya', 'Mira',
-  'Orla', 'Rosa', 'Thalia', 'Violet', 'Calla', 'Elowen', 'Isolde', 'Kira', 'Maren', 'Opal',
-  'Una', 'Anja', 'Celia', 'Dalia', 'Elsa', 'Fiona', 'Gwen', 'Hilda', 'Iona', 'Leila',
+  'Mary', 'Patricia', 'Jennifer', 'Linda', 'Elizabeth', 'Barbara', 'Susan', 'Jessica', 'Sarah', 'Karen',
+  'Nancy', 'Lisa', 'Margaret', 'Betty', 'Sandra', 'Ashley', 'Dorothy', 'Kimberly', 'Emily', 'Donna',
+  'Michelle', 'Carol', 'Amanda', 'Melissa', 'Deborah', 'Stephanie', 'Rebecca', 'Laura', 'Heather', 'Anna',
+  'Nicole', 'Helen', 'Samantha', 'Katherine', 'Christine', 'Debra', 'Rachel', 'Catherine', 'Joan', 'Evelyn',
 ] as const;
 
 const MALE_NAMES = [
-  'Bram', 'Dain', 'Elias', 'Goran', 'Ivo', 'Milo', 'Osric', 'Soren', 'Umar', 'Xander',
-  'Zane', 'Boris', 'Dmitri', 'Florian', 'Jonas', 'Liam', 'Nikolai', 'Pavel', 'Stellan', 'Ulric',
-  'Ansel', 'Dorian', 'Fenn', 'Galen', 'Jorah', 'Leif', 'Nico', 'Tovin', 'Alfred', 'Arthur',
-  'Benjamin', 'Callum', 'David', 'Edward', 'Felix', 'Henry', 'Isaac', 'Julian', 'Lucas', 'Mateo',
+  'James', 'Robert', 'John', 'Michael', 'William', 'David', 'Richard', 'Joseph', 'Thomas', 'Charles',
+  'Christopher', 'Daniel', 'Matthew', 'Anthony', 'Mark', 'Donald', 'Steven', 'Paul', 'Andrew', 'Joshua',
+  'Kevin', 'Brian', 'George', 'Edward', 'Ronald', 'Timothy', 'Jason', 'Jeffrey', 'Ryan', 'Jacob',
+  'Gary', 'Nicholas', 'Eric', 'Jonathan', 'Stephen', 'Larry', 'Justin', 'Scott', 'Brandon', 'Benjamin',
 ] as const;
 
 const SURNAMES = [
-  'Stone', 'River', 'Ember', 'Willow', 'Ash', 'Brook', 'Field', 'Glass', 'Hearth', 'Iron',
-  'Juniper', 'Kestrel', 'Lark', 'Moss', 'North', 'Oak', 'Pine', 'Reed', 'Rose', 'Storm',
-  'Thorn', 'Vale', 'Winter', 'Wood', 'Wren', 'Stonebridge', 'Riverton', 'Emberly', 'Willowbrook', 'Ashford',
+  'Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Miller', 'Davis', 'Wilson', 'Anderson', 'Taylor',
+  'Thomas', 'Moore', 'Martin', 'Lee', 'Walker', 'Hall', 'Allen', 'Young', 'King', 'Wright',
+  'Scott', 'Green', 'Baker', 'Adams', 'Nelson', 'Hill', 'Campbell', 'Mitchell', 'Roberts', 'Carter',
+  'Parker', 'Evans', 'Edwards', 'Collins', 'Stewart', 'Sanchez', 'Morris', 'Rogers', 'Reed', 'Cook',
 ] as const;
 
 const POOLS: Record<Gender, readonly string[]> = { female: FEMALE_NAMES, male: MALE_NAMES };

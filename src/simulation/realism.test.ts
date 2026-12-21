@@ -26,17 +26,20 @@ describe('realistic civilization rules', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('uses gender-appropriate names and repairs mismatched save names', () => {
+  it('uses conventional gender-appropriate names and repairs mismatched save names', () => {
     const state = createWorld(65, 16, 16, 50);
     for (const inhabitant of state.inhabitants) {
       expect(isNameForGender(inhabitant.name, inhabitant.gender)).toBe(true);
     }
     const male = state.inhabitants.find((inhabitant) => inhabitant.gender === 'male')!;
-    male.name = 'Zora Stone';
+    male.name = 'Violet Smith';
     ensureUniqueNames(state);
     expect(isNameForGender(male.name, male.gender)).toBe(true);
-    expect(isNameForGender('Zora Stone', 'male')).toBe(false);
-    expect(isNameForGender('Zora Stone', 'female')).toBe(true);
+    expect(male.name.startsWith('Violet ')).toBe(false);
+    expect(isNameForGender('Mary Smith', 'female')).toBe(true);
+    expect(isNameForGender('Mary Smith', 'male')).toBe(false);
+    expect(isNameForGender('James Smith', 'male')).toBe(true);
+    expect(isNameForGender('James Smith', 'female')).toBe(false);
   });
 
   it('adds housing capacity from apartments', () => {
