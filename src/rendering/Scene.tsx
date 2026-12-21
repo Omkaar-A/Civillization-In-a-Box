@@ -5,6 +5,7 @@ import type { SimHost } from '../app/SimHost';
 import { useWorldVersion } from '../app/hooks';
 import { DayNightLights } from './DayNightLights';
 import { EventMarkers } from './EventMarkers';
+import { QualityRenderer } from './QualityRenderer';
 import { CameraRig } from './CameraRig';
 import { Buildings } from './Buildings';
 import { GlassBox } from './GlassBox';
@@ -21,7 +22,7 @@ export function Scene({ host }: { host: SimHost }) {
   return (
     <Canvas
       shadows
-      dpr={[1, 2]}
+      dpr={[1, 3]}
       camera={{ position: [width * 0.9, height * 1.1, width * 1.1], fov: 42 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
@@ -35,6 +36,7 @@ export function Scene({ host }: { host: SimHost }) {
       <fog attach="fog" args={['#9db8d2', 55, 160]} />
       <DayNightLights host={host} />
       <SimRunner host={host} />
+      <QualityRenderer />
       <CameraRig host={host} />
       <TerrainMesh host={host} />
       <Vegetation host={host} />

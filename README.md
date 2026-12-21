@@ -28,7 +28,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 
 - Instanced vegetation, detailed buildings, leader markers, child scaling, and action animations
 - Historical trend graphs and an interactive timeline for population, satisfaction, environment, research, food, and events
-- Smooth terrain, physical glass and water, dynamic lighting and fog, varied vegetation, and visible event toasts and 3D markers for historical events
+- Smooth terrain, physical glass and water, dynamic lighting and fog, varied vegetation, high-DPI rendering with bloom and SMAA, and visible event toasts and 3D markers for historical events
 - Automatic daily saves, named saves, renaming, migration for older save files, and a dedicated saved-worlds sidebar
 - **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
 - Marriage requires opposite genders, unrelated partners, and ages 20–29 for new partnerships; established marriages persist until an 80+ couple faces hardship
