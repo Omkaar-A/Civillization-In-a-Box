@@ -1,7 +1,10 @@
-import { TICK_MS } from '../simulation/constants';
+import { MANUAL_NUDGE_TICKS, TICK_MS, TICKS_PER_DAY } from '../simulation/constants';
 import { createWorld, stepWorld } from '../simulation/engine';
-import { deleteSave, loadGame, saveGame } from '../simulation/save';
-import type { WorldState } from '../simulation/types';
+import { beginThought, releaseControl as releaseInhabitantControl, setManualDirection, stopManual } from '../simulation/mind';
+import { deleteSave, loadGame, renameSave, saveGame } from '../simulation/save';
+import { setSettlementPriority } from '../simulation/settlement';
+import { discoverTechnology } from '../simulation/technology';
+import type { SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -13,6 +16,7 @@ export class SimHost {
   world: WorldState;
   speed: Speed = 1;
   selectedId: number | null = null;
+  mindOpen = false;
   version = 0;
   worldVersion = 0;
   private acc = 0;
@@ -49,6 +53,59 @@ export class SimHost {
 
   select(id: number | null): void {
     this.selectedId = id;
+    this.mindOpen = false;
+    this.emit();
+  }
+
+  enterMind(id: number): void {
+    this.selectedId = id;
+    this.mindOpen = true;
+    this.emit();
+  }
+
+  closeMind(): void {
+    this.mindOpen = false;
+    this.emit();
+  }
+
+  submitThought(prompt: string): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant?.alive) beginThought(inhabitant, prompt);
+    this.emit();
+  }
+
+  nudgeSelected(x: number, z: number): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant?.alive) setManualDirection(inhabitant, x, z, MANUAL_NUDGE_TICKS);
+    this.emit();
+  }
+
+  stopBody(): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant) stopManual(inhabitant);
+    this.emit();
+  }
+
+  releaseBody(): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant) {
+      releaseInhabitantControl(inhabitant);
+      inhabitant.action = 'wandering';
+    }
+    this.emit();
+  }
+
+  setPriority(settlementId: number, priority: SettlementPriority): void {
+    setSettlementPriority(this.world, settlementId, priority);
+    this.emit();
+  }
+
+  unlockTechnology(id: TechnologyId): void {
+    discoverTechnology(this.world, id);
     this.emit();
   }
 
@@ -61,7 +118,11 @@ export class SimHost {
     this.acc += dtMs * this.speed;
     let steps = 0;
     while (this.acc >= TICK_MS && steps < 8) {
+      const previousTick = this.world.tick;
       stepWorld(this.world);
+      if (Math.floor(this.world.tick / TICKS_PER_DAY) > Math.floor(previousTick / TICKS_PER_DAY)) {
+        saveGame('Auto-save', this.world);
+      }
       this.acc -= TICK_MS;
       steps++;
     }
@@ -72,6 +133,7 @@ export class SimHost {
     this.world = world;
     this.acc = 0;
     this.selectedId = null;
+    this.mindOpen = false;
     this.worldVersion++;
     this.emit();
   }
@@ -93,5 +155,9 @@ export class SimHost {
 
   delete(name: string): void {
     deleteSave(name);
+  }
+
+  rename(oldName: string, newName: string): boolean {
+    return renameSave(oldName, newName);
   }
 }

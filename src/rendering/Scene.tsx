@@ -3,10 +3,12 @@ import { Canvas } from '@react-three/fiber';
 import type { SimHost } from '../app/SimHost';
 import { useWorldVersion } from '../app/hooks';
 import { DayNightLights } from './DayNightLights';
+import { Buildings } from './Buildings';
 import { GlassBox } from './GlassBox';
 import { Inhabitants } from './Inhabitants';
 import { SimRunner } from './SimRunner';
 import { TerrainMesh } from './TerrainMesh';
+import { Vegetation } from './Vegetation';
 import { Water } from './Water';
 
 export function Scene({ host }: { host: SimHost }) {
@@ -19,7 +21,9 @@ export function Scene({ host }: { host: SimHost }) {
       <DayNightLights host={host} />
       <SimRunner host={host} />
       <TerrainMesh host={host} />
+      <Vegetation host={host} />
       <Water host={host} />
+      <Buildings host={host} />
       <GlassBox width={width} height={height} />
       <Inhabitants host={host} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[width / 2, -0.92, height / 2]} receiveShadow>

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { randomSeed, type SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
+import { TICKS_PER_DAY } from '../simulation/constants';
 import { listSaves, type SaveSlot } from '../simulation/save';
 import { dayNumber } from '../simulation/time';
 
@@ -10,6 +11,11 @@ export function SaveBar({ host }: { host: SimHost }) {
   const [name, setName] = useState('My Civilization');
   const [seedInput, setSeedInput] = useState('');
   const refresh = () => setSaves(listSaves());
+  const day = Math.floor(host.world.tick / TICKS_PER_DAY);
+
+  useEffect(() => {
+    refresh();
+  }, [day]);
 
   return (
     <footer className="savebar panel">
@@ -54,6 +60,17 @@ export function SaveBar({ host }: { host: SimHost }) {
               {slot.state.inhabitants.filter((i) => i.alive).length} alive
             </span>
             <button onClick={() => host.load(slot.name)}>Load</button>
+            <button
+              onClick={() => {
+                const newName = window.prompt('Rename save', slot.name);
+                if (newName) {
+                  host.rename(slot.name, newName);
+                  refresh();
+                }
+              }}
+            >
+              Rename
+            </button>
             <button
               onClick={() => {
                 host.delete(slot.name);

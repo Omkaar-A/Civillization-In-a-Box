@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { createWorld, stepWorld } from './engine';
+import { applyThought, beginThought, setManualDirection, stopManual, updateManualControl } from './mind';
+
+describe('mind and body control', () => {
+  it('thinks before executing a typed command', () => {
+    const state = createWorld(11, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    beginThought(inhabitant, 'eat');
+    expect(inhabitant.action).toBe('thinking');
+    expect(inhabitant.playerControlled).toBe(true);
+
+    for (let i = 0; i < 4; i++) stepWorld(state);
+    expect(inhabitant.action).toBe('seekingFood');
+    expect(inhabitant.playerControlled).toBe(false);
+    expect(inhabitant.lastThought).toBe('I will find food.');
+  });
+
+  it('parses coordinate movement from a thought', () => {
+    const state = createWorld(12, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    beginThought(inhabitant, 'go to 5,6');
+    applyThought(state, inhabitant);
+    expect(inhabitant.playerControlled).toBe(true);
+    expect(inhabitant.manualTarget).toEqual({ x: 5, z: 6 });
+  });
+
+  it('moves the body and can stop it', () => {
+    const state = createWorld(13, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    let tileIndex = -1;
+    for (let z = 0; z < state.height - 1 && tileIndex < 0; z++) {
+      for (let x = 0; x < state.width - 1; x++) {
+        const index = z * state.width + x;
+        if (state.tiles[index].type !== 'water' && state.tiles[index + 1].type !== 'water') {
+          tileIndex = index;
+          break;
+        }
+      }
+    }
+    expect(tileIndex).toBeGreaterThanOrEqual(0);
+    inhabitant.x = (tileIndex % state.width) + 0.5;
+    inhabitant.z = Math.floor(tileIndex / state.width) + 0.5;
+    const previousX = inhabitant.x;
+    setManualDirection(inhabitant, 1, 0, 4);
+    updateManualControl(state, inhabitant);
+    expect(inhabitant.x).toBeGreaterThan(previousX);
+    expect(inhabitant.playerControlled).toBe(true);
+
+    stopManual(inhabitant);
+    expect(inhabitant.manualMove).toBeNull();
+    expect(inhabitant.action).toBe('idle');
+  });
+});
