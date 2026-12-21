@@ -13,15 +13,8 @@ export interface AIContext {
 
 const ACTIONS = new Set(['eat', 'drink', 'sleep', 'work', 'wander', 'stop', 'move', 'act']);
 
-function isDeterministicPrompt(prompt: string): boolean {
-  const text = prompt.trim().toLowerCase();
-  if (!text || /^[a-z]+$/.test(text)) return true;
-  if (/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/.test(text)) return true;
-  return /\b(stop|halt|freeze|sleep|nap|bed|rest|eat|food|hungry|drink|water|thirsty|work|job|build|farm|mine|gather|marry|marriage|wed|north|south|east|west|wander|explore|fart|toot)\b/.test(text);
-}
-
 export async function interpretWithAI(prompt: string, context: AIContext): Promise<AIInterpretation | null> {
-  if (isDeterministicPrompt(prompt)) return null;
+  if (!prompt.trim()) return null;
   const endpoint = import.meta.env.VITE_AI_ENDPOINT as string | undefined;
   if (!endpoint) return null;
   const controller = new AbortController();

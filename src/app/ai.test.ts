@@ -25,13 +25,16 @@ describe('AI interpretation', () => {
     await expect(interpretWithAI('eat', context)).resolves.toBeNull();
   });
 
-  it('does not wait for AI for known commands', async () => {
+  it('uses AI for known commands', async () => {
     vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ action: 'eat' }),
+    }));
     vi.stubGlobal('fetch', fetchMock);
 
-    await expect(interpretWithAI('eat', context)).resolves.toBeNull();
-    expect(fetchMock).not.toHaveBeenCalled();
+    await expect(interpretWithAI('eat', context)).resolves.toEqual({ action: 'eat' });
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it('accepts a valid custom action from the backend', async () => {
