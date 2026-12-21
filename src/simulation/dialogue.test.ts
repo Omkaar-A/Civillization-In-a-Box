@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { SOCIETY_INTERVAL } from './constants';
+import { answerDialogue, updateDialogue } from './dialogue';
+import { createWorld } from './engine';
+
+describe('nearby conversations', () => {
+  it('asks a question when a controlled person is near another inhabitant', () => {
+    const state = createWorld(41, 16, 16, 2);
+    const [player, npc] = state.inhabitants;
+    player.playerControlled = true;
+    npc.x = player.x + 0.5;
+    npc.z = player.z;
+    state.tick = SOCIETY_INTERVAL;
+
+    updateDialogue(state);
+    expect(state.activeDialogue).not.toBeNull();
+    expect(state.activeDialogue?.playerId).toBe(player.id);
+    expect(state.activeDialogue?.npcId).toBe(npc.id);
+    expect(state.activeDialogue?.question.length).toBeGreaterThan(0);
+  });
+
+  it('records the answer and changes the relationship', () => {
+    const state = createWorld(42, 16, 16, 2);
+    const [player, npc] = state.inhabitants;
+    player.playerControlled = true;
+    npc.x = player.x + 0.5;
+    npc.z = player.z;
+    state.tick = SOCIETY_INTERVAL;
+    updateDialogue(state);
+
+    expect(answerDialogue(state, 'Yes, I need help')).toBe(true);
+    expect(state.activeDialogue?.answer).toBe('Yes, I need help');
+    expect(state.activeDialogue?.npcResponse).toBe('Thanks for talking with me.');
+    expect(player.relationships.find((relationship) => relationship.id === npc.id)?.affinity).toBeGreaterThan(0);
+    expect(state.events.some((event) => event.type === 'interaction')).toBe(true);
+  });
+});

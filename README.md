@@ -32,6 +32,8 @@ An original civilization simulation game. The player oversees a tiny living civi
 - **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D
 - Type a thought such as `eat`, `work`, `sleep`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
+- Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
+- Detailed houses, farms, workshops, mines, schools, animated smoke, trees with trunks, and a custom favicon
 
 ## Architecture
 

@@ -107,6 +107,15 @@ export interface HistoryPoint {
   food: number;
 }
 
+export interface DialogueState {
+  npcId: number;
+  playerId: number;
+  question: string;
+  tick: number;
+  answer?: string;
+  npcResponse?: string;
+}
+
 export type InhabitantAction =
   | 'idle'
   | 'wandering'
@@ -202,5 +211,7 @@ export interface WorldState {
   events: HistoricalEvent[];
   nextEventId: number;
   history: HistoryPoint[];
+  activeDialogue: DialogueState | null;
+  nextInteractionTick: number;
   stats: WorldStats;
 }
