@@ -18,6 +18,8 @@ export class SimHost {
   speed: Speed = 1;
   selectedId: number | null = null;
   mindOpen = false;
+  viewYaw = 0;
+  viewPitch = 0;
   version = 0;
   worldVersion = 0;
   private acc = 0;
@@ -65,6 +67,11 @@ export class SimHost {
       if (this.world.activeDialogue?.playerId === this.selectedId) this.world.activeDialogue = null;
     }
     this.selectedId = id;
+    const inhabitant = this.world.inhabitants[id];
+    if (inhabitant) {
+      this.viewYaw = inhabitant.facing;
+      this.viewPitch = 0;
+    }
     this.mindOpen = true;
     this.emit();
   }
@@ -74,6 +81,11 @@ export class SimHost {
     this.emit();
   }
 
+  look(dx: number, dy: number): void {
+    this.viewYaw -= dx * 0.005;
+    this.viewPitch = Math.max(-1.2, Math.min(1.2, this.viewPitch - dy * 0.005));
+  }
+
   submitThought(prompt: string): void {
     if (this.selectedId === null) return;
     const inhabitant = this.world.inhabitants[this.selectedId];
@@ -81,8 +93,12 @@ export class SimHost {
     this.emit();
   }
 
-  nudgeSelected(x: number, z: number): void {
+  moveSelected(forward: number, strafe: number): void {
     if (this.selectedId === null) return;
+    const sin = Math.sin(this.viewYaw);
+    const cos = Math.cos(this.viewYaw);
+    const x = sin * forward - cos * strafe;
+    const z = cos * forward + sin * strafe;
     const inhabitant = this.world.inhabitants[this.selectedId];
     if (inhabitant?.alive) setManualDirection(inhabitant, x, z, MANUAL_NUDGE_TICKS);
     this.emit();

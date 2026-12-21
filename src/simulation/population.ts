@@ -99,6 +99,7 @@ export function createInhabitant(
     relationships: [],
     partnerId: null,
     education: child ? 0 : 10 + nextFloat(state) * 20,
+    facing: 0,
   };
 }
 
@@ -382,6 +383,7 @@ function move(state: WorldState, inh: Inhabitant): void {
   const dz = node.z - inh.z;
   const dist = Math.hypot(dx, dz);
   const step = inh.speed;
+  if (dist > 0.001) inh.facing = Math.atan2(dx, dz);
   if (dist <= step) {
     inh.x = node.x;
     inh.z = node.z;

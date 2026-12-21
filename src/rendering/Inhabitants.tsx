@@ -61,6 +61,7 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOp
     const workBob = working ? Math.sin(state.clock.elapsedTime * 5 + id) * 0.02 : 0;
     g.position.y += workBob;
     g.scale.set(childScale, inh.action === 'sleeping' ? childScale * 0.55 : childScale, childScale);
+    g.visible = !mindOpen;
   });
 
   return (

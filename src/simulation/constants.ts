@@ -1,6 +1,6 @@
 import type { BuildingType, Needs, Resources } from './types';
 
-export const WORLD_VERSION = 5;
+export const WORLD_VERSION = 6;
 
 export const TICKS_PER_DAY = 144;
 export const SIM_MINUTES_PER_TICK = 10;

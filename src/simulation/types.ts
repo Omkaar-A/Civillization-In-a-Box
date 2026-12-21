@@ -172,6 +172,7 @@ export interface Inhabitant {
   relationships: Relationship[];
   partnerId: number | null;
   education: number;
+  facing: number;
 }
 
 export interface WorldStats {
