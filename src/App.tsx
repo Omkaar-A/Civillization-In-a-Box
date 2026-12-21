@@ -3,6 +3,7 @@ import { randomSeed, SimHost } from './app/SimHost';
 import { useHostVersion } from './app/hooks';
 import { createWorld } from './simulation/engine';
 import { Scene } from './rendering/Scene';
+import { EventNotifications } from './ui/EventNotifications';
 import { MindOverlay } from './ui/MindOverlay';
 import { SaveBar } from './ui/SaveBar';
 import { SidePanel } from './ui/SidePanel';
@@ -15,6 +16,7 @@ export default function App() {
   return (
     <div className="app">
       <Scene host={host} />
+      <EventNotifications host={host} />
       {host.mindOpen ? (
         <MindOverlay host={host} />
       ) : (

@@ -17,8 +17,19 @@ export function Water({ host }: { host: SimHost }) {
 
   return (
     <mesh ref={ref} rotation={[-Math.PI / 2, 0, 0]} position={[width / 2, level, height / 2]}>
-      <planeGeometry args={[width, height]} />
-      <meshPhysicalMaterial color="#3f7fbf" transparent opacity={0.72} roughness={0.15} metalness={0.1} />
+      <planeGeometry args={[width, height, 24, 24]} />
+      <meshPhysicalMaterial
+        color="#2f6f9f"
+        transparent
+        opacity={0.82}
+        roughness={0.08}
+        metalness={0.15}
+        transmission={0.15}
+        thickness={0.5}
+        ior={1.333}
+        clearcoat={1}
+        clearcoatRoughness={0.06}
+      />
     </mesh>
   );
 }

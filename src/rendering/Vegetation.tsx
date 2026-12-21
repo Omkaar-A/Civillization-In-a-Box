@@ -11,6 +11,7 @@ interface InstanceItem {
   z: number;
   scale: number;
   rotation: number;
+  color?: THREE.Color;
 }
 
 function InstancedItems({
@@ -31,15 +32,19 @@ function InstancedItems({
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
+    const defaultColor = new THREE.Color(1, 1, 1);
+    const hasColors = items.some((item) => item.color);
     items.forEach((item, index) => {
       dummy.position.set(item.x, item.y, item.z);
       dummy.rotation.set(0, item.rotation, 0);
       dummy.scale.setScalar(item.scale);
       dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
+      if (hasColors) mesh.setColorAt(index, item.color ?? defaultColor);
     });
     mesh.count = items.length;
     mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [mesh, items]);
 
   useEffect(
@@ -66,12 +71,17 @@ function makeItems(
       if (!predicate(tile)) continue;
       const px = x + 0.5;
       const pz = z + 0.5;
+      const color = new THREE.Color(
+        tile.type === 'forest' ? '#3f7a33' : tile.type === 'rock' ? '#8f8f8f' : '#8bc48b',
+      );
+      color.offsetHSL(0, 0, (tile.height - 0.5) * 0.12);
       items.push({
         x: px,
         y: sampleHeight(px, pz),
         z: pz,
         scale: 0.8 + tile.height * 0.5,
         rotation: tile.height * Math.PI * 2,
+        color,
       });
     }
   }
@@ -94,11 +104,15 @@ export function Vegetation({ host }: { host: SimHost }) {
     [host.world, sampleHeight],
   );
   const trunks = useMemo(
-    () => trees.map((item) => ({ ...item, y: item.y + 0.25 * item.scale, scale: item.scale * 0.7 })),
+    () => trees.map((item) => ({ ...item, y: item.y + 0.25 * item.scale, scale: item.scale * 0.7, color: undefined })),
     [trees],
   );
   const canopies = useMemo(
     () => trees.map((item) => ({ ...item, y: item.y + 0.65 * item.scale })),
+    [trees],
+  );
+  const canopyTops = useMemo(
+    () => trees.map((item) => ({ ...item, y: item.y + 0.88 * item.scale, scale: item.scale * 0.65 })),
     [trees],
   );
   const plantItems = useMemo(
@@ -109,19 +123,22 @@ export function Vegetation({ host }: { host: SimHost }) {
     () => rocks.map((item) => ({ ...item, y: item.y + 0.15 * item.scale })),
     [rocks],
   );
-  const treeGeometry = useMemo(() => new THREE.ConeGeometry(0.25, 0.65, 6), []);
-  const treeMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3f7a33', roughness: 0.9 }), []);
+  const treeGeometry = useMemo(() => new THREE.ConeGeometry(0.28, 0.65, 7), []);
+  const treeMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.82 }), []);
+  const canopyTopGeometry = useMemo(() => new THREE.SphereGeometry(0.2, 7, 5), []);
+  const canopyTopMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 }), []);
   const trunkGeometry = useMemo(() => new THREE.CylinderGeometry(0.06, 0.08, 0.5, 6), []);
   const trunkMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#5d4632', roughness: 1 }), []);
-  const plantGeometry = useMemo(() => new THREE.SphereGeometry(0.12, 6, 6), []);
-  const plantMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8bc48b', roughness: 0.9 }), []);
+  const plantGeometry = useMemo(() => new THREE.SphereGeometry(0.12, 7, 5), []);
+  const plantMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 }), []);
   const rockGeometry = useMemo(() => new THREE.DodecahedronGeometry(0.22, 0), []);
-  const rockMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#8f8f8f', roughness: 1 }), []);
+  const rockMaterial = useMemo(() => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, metalness: 0.05 }), []);
 
   return (
     <group>
       <InstancedItems items={trunks} geometry={trunkGeometry} material={trunkMaterial} castShadow />
       <InstancedItems items={canopies} geometry={treeGeometry} material={treeMaterial} castShadow />
+      <InstancedItems items={canopyTops} geometry={canopyTopGeometry} material={canopyTopMaterial} castShadow />
       <InstancedItems items={plantItems} geometry={plantGeometry} material={plantMaterial} />
       <InstancedItems items={rockItems} geometry={rockGeometry} material={rockMaterial} castShadow />
     </group>

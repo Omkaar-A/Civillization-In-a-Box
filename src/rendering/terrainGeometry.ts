@@ -42,22 +42,47 @@ export function buildTerrainGeometry(world: WorldState): THREE.BufferGeometry {
   const colors: number[] = [];
   const indices: number[] = [];
   const color = new THREE.Color();
-  let v = 0;
+  const cornerColor = new THREE.Color();
+
+  for (let cz = 0; cz <= height; cz++) {
+    for (let cx = 0; cx <= width; cx++) {
+      positions.push(cx, corner(cx, cz), cz);
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let heightSum = 0;
+      let count = 0;
+      for (let dz = -1; dz <= 0; dz++) {
+        for (let dx = -1; dx <= 0; dx++) {
+          const x = cx + dx;
+          const z = cz + dz;
+          if (x < 0 || z < 0 || x >= width || z >= height) continue;
+          const tile = tiles[z * width + x];
+          color.set(TYPE_COLORS[tile.type]);
+          red += color.r;
+          green += color.g;
+          blue += color.b;
+          heightSum += tile.height;
+          count++;
+        }
+      }
+      if (count > 0) {
+        cornerColor.setRGB(red / count, green / count, blue / count);
+        cornerColor.offsetHSL(0, 0, (heightSum / count - 0.5) * 0.08);
+        colors.push(cornerColor.r, cornerColor.g, cornerColor.b);
+      } else {
+        colors.push(0, 0, 0);
+      }
+    }
+  }
 
   for (let z = 0; z < height; z++) {
     for (let x = 0; x < width; x++) {
-      const tile = tiles[z * width + x];
-      positions.push(
-        x, corner(x, z), z,
-        x + 1, corner(x + 1, z), z,
-        x + 1, corner(x + 1, z + 1), z + 1,
-        x, corner(x, z + 1), z + 1,
-      );
-      color.set(TYPE_COLORS[tile.type]);
-      color.offsetHSL(0, 0, (tile.height - 0.5) * 0.08);
-      for (let i = 0; i < 4; i++) colors.push(color.r, color.g, color.b);
-      indices.push(v, v + 2, v + 1, v, v + 3, v + 2);
-      v += 4;
+      const topLeft = z * (width + 1) + x;
+      const topRight = topLeft + 1;
+      const bottomLeft = topLeft + width + 1;
+      const bottomRight = bottomLeft + 1;
+      indices.push(topLeft, bottomRight, topRight, topLeft, bottomLeft, bottomRight);
     }
   }
 
