@@ -26,20 +26,35 @@ describe('realistic civilization rules', () => {
     expect(new Set(names).size).toBe(names.length);
   });
 
-  it('uses conventional gender-appropriate names and repairs mismatched save names', () => {
+  it('uses conventional gender-appropriate first names and repairs mismatched save names', () => {
     const state = createWorld(65, 16, 16, 50);
     for (const inhabitant of state.inhabitants) {
       expect(isNameForGender(inhabitant.name, inhabitant.gender)).toBe(true);
+      expect(inhabitant.name.includes(' ')).toBe(false);
     }
     const male = state.inhabitants.find((inhabitant) => inhabitant.gender === 'male')!;
     male.name = 'Violet Smith';
     ensureUniqueNames(state);
     expect(isNameForGender(male.name, male.gender)).toBe(true);
-    expect(male.name.startsWith('Violet ')).toBe(false);
-    expect(isNameForGender('Mary Smith', 'female')).toBe(true);
-    expect(isNameForGender('Mary Smith', 'male')).toBe(false);
-    expect(isNameForGender('James Smith', 'male')).toBe(true);
-    expect(isNameForGender('James Smith', 'female')).toBe(false);
+    expect(male.name.includes(' ')).toBe(false);
+    expect(isNameForGender('Mary', 'female')).toBe(true);
+    expect(isNameForGender('Mary', 'male')).toBe(false);
+    expect(isNameForGender('James', 'male')).toBe(true);
+    expect(isNameForGender('James', 'female')).toBe(false);
+  });
+
+  it('removes surnames from existing names', () => {
+    const state = createWorld(66, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.name = 'Mary Smith';
+    second.name = 'James Johnson';
+
+    ensureUniqueNames(state);
+
+    expect(first.name).toBe('Mary');
+    expect(second.name).toBe('James');
   });
 
   it('adds housing capacity from apartments', () => {
