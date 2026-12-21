@@ -3,7 +3,7 @@ import { BUILDING_DEFS } from './constants';
 import { updateDiseases } from './disease';
 import { createWorld, stepWorld } from './engine';
 import { createInhabitant } from './population';
-import { maybeBuild } from './settlement';
+import { housingCapacity, maybeBuild } from './settlement';
 import type { Building } from './types';
 
 function completeHouse(id: number, settlementId: number, tileIndex: number): Building {
@@ -23,6 +23,21 @@ describe('realistic civilization rules', () => {
     const state = createWorld(60, 16, 16, 50);
     const names = state.inhabitants.map((inhabitant) => inhabitant.name);
     expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('adds housing capacity from apartments', () => {
+    const state = createWorld(64, 16, 16, 1);
+    const settlement = state.settlements[0];
+    state.buildings.push({
+      id: 1100,
+      type: 'apartment',
+      settlementId: settlement.id,
+      tileIndex: settlement.tileIndex,
+      progress: BUILDING_DEFS.apartment.work,
+      complete: true,
+      level: 1,
+    });
+    expect(housingCapacity(state, settlement.id)).toBe(12);
   });
 
   it('builds and upgrades towers as the settlement grows', () => {

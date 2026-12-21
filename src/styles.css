@@ -594,3 +594,70 @@ button.close {
 .dialogue-response {
   color: #c4a7ff;
 }
+
+.mind-overlay {
+  pointer-events: none;
+}
+
+.mind-top {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(17, 22, 30, 0.85);
+  pointer-events: auto;
+}
+
+.mind-chat {
+  position: absolute;
+  left: 16px;
+  bottom: 86px;
+  width: min(420px, calc(100% - 32px));
+  max-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.mind-chat-message,
+.mind-chat-empty {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(17, 22, 30, 0.85);
+  font-size: 13px;
+}
+
+.mind-chat-empty {
+  color: #9fb7c9;
+}
+
+.mind-action-form {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.mind-action-form input {
+  flex: 1;
+  width: auto;
+  padding: 10px 12px;
+}
+
+.mind-action-form button {
+  padding: 10px 16px;
+}
+
+.world-modes {
+  display: flex;
+  gap: 4px;
+}

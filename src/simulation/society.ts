@@ -166,15 +166,22 @@ function updateRelationships(state: WorldState, settlement: Settlement): void {
 function updateCulture(state: WorldState, settlement: Settlement): void {
   const members = settlementMembers(state, settlement.id);
   if (members.length === 0) return;
+  const hasTemple = state.buildings.some(
+    (building) => building.settlementId === settlement.id && building.type === 'temple' && building.complete,
+  );
   if (settlement.stockpile.food < members.length * 2) {
     settlement.culture.cohesion = clamp(settlement.culture.cohesion - 0.2, 0, 100);
-  } else if (state.environmentHealth > 60) {
-    settlement.culture.cohesion = clamp(settlement.culture.cohesion + 0.05, 0, 100);
+  } else if (state.environmentHealth > 60 || hasTemple) {
+    settlement.culture.cohesion = clamp(settlement.culture.cohesion + (hasTemple ? 0.15 : 0.05), 0, 100);
   }
   const averageNeeds =
     members.reduce((sum, inhabitant) => sum + inhabitant.needs.food + inhabitant.needs.water + inhabitant.needs.rest, 0) /
     (members.length * 3);
-  settlement.happiness = clamp(averageNeeds * 0.5 + settlement.culture.cohesion * 0.3 + state.environmentHealth * 0.2, 0, 100);
+  settlement.happiness = clamp(
+    averageNeeds * 0.5 + settlement.culture.cohesion * 0.3 + state.environmentHealth * 0.2 + (hasTemple ? 2 : 0),
+    0,
+    100,
+  );
 
   if (
     state.tick % CELEBRATION_INTERVAL === 0 &&

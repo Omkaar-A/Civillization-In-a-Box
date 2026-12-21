@@ -80,4 +80,9 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDefinition> = {
   energyPlant: { name: 'Energy plant', materials: { wood: 8, stone: 10 }, work: 36, housing: 0 },
   school: { name: 'School', materials: { wood: 10, stone: 4 }, work: 28, housing: 0 },
   tower: { name: 'Tower', materials: { wood: 20, stone: 24 }, work: 48, housing: 0 },
+  market: { name: 'Market', materials: { wood: 12, stone: 6 }, work: 32, housing: 0 },
+  temple: { name: 'Temple', materials: { wood: 14, stone: 10 }, work: 40, housing: 0 },
+  library: { name: 'Library', materials: { wood: 16, stone: 8 }, work: 36, housing: 0 },
+  apartment: { name: 'Apartment', materials: { wood: 16, stone: 8 }, work: 36, housing: 8 },
+  castle: { name: 'Castle', materials: { wood: 20, stone: 30 }, work: 60, housing: 4 },
 };

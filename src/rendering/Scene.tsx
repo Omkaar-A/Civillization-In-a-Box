@@ -1,5 +1,6 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
+import * as THREE from 'three';
 import type { SimHost } from '../app/SimHost';
 import { useWorldVersion } from '../app/hooks';
 import { DayNightLights } from './DayNightLights';
@@ -17,7 +18,17 @@ export function Scene({ host }: { host: SimHost }) {
   const { width, height } = host.world;
 
   return (
-    <Canvas shadows camera={{ position: [width * 0.9, height * 1.1, width * 1.1], fov: 42 }}>
+    <Canvas
+      shadows
+      dpr={[1, 2]}
+      camera={{ position: [width * 0.9, height * 1.1, width * 1.1], fov: 42 }}
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      onCreated={({ gl }) => {
+        gl.toneMapping = THREE.ACESFilmicToneMapping;
+        gl.toneMappingExposure = 1.15;
+        gl.outputColorSpace = THREE.SRGBColorSpace;
+      }}
+    >
       <color attach="background" args={['#0b1020']} />
       <DayNightLights host={host} />
       <SimRunner host={host} />

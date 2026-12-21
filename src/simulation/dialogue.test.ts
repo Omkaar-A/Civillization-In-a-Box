@@ -17,6 +17,7 @@ describe('nearby conversations', () => {
     expect(state.activeDialogue?.playerId).toBe(player.id);
     expect(state.activeDialogue?.npcId).toBe(npc.id);
     expect(state.activeDialogue?.question.length).toBeGreaterThan(0);
+    expect(state.chat.some((message) => message.speakerId === npc.id && message.text === state.activeDialogue?.question)).toBe(true);
   });
 
   it('records the answer and changes the relationship', () => {
@@ -33,5 +34,7 @@ describe('nearby conversations', () => {
     expect(state.activeDialogue?.npcResponse).toBe('Thanks for talking with me.');
     expect(player.relationships.find((relationship) => relationship.id === npc.id)?.affinity).toBeGreaterThan(0);
     expect(state.events.some((event) => event.type === 'interaction')).toBe(true);
+    expect(state.chat.some((message) => message.speakerId === player.id && message.text === 'Yes, I need help')).toBe(true);
+    expect(state.chat.some((message) => message.speakerId === npc.id && message.text === 'Thanks for talking with me.')).toBe(true);
   });
 });

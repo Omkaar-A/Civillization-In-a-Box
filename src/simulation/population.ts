@@ -273,7 +273,13 @@ function schoolTarget(state: WorldState, inh: Inhabitant): number {
   let best = -1;
   let bestDistance = Infinity;
   for (const building of state.buildings) {
-    if (building.settlementId !== settlement.id || building.type !== 'school' || !building.complete) continue;
+    if (
+      building.settlementId !== settlement.id ||
+      (building.type !== 'school' && building.type !== 'library') ||
+      !building.complete
+    ) {
+      continue;
+    }
     const x = building.tileIndex % state.width;
     const z = Math.floor(building.tileIndex / state.width);
     const distance = (x + 0.5 - inh.x) ** 2 + (z + 0.5 - inh.z) ** 2;

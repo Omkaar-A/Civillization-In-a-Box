@@ -13,6 +13,20 @@ function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
+const AMBIENT_LINES = [
+  'The harvest looked good today.',
+  'Did you hear that noise?',
+  'We should build higher.',
+  'The water is rising.',
+  'I miss my family.',
+  'Let us celebrate soon.',
+] as const;
+
+export function pushChat(state: WorldState, speakerId: number, text: string): void {
+  state.chat.push({ id: state.nextChatId++, tick: state.tick, speakerId, text });
+  if (state.chat.length > 100) state.chat.splice(0, state.chat.length - 100);
+}
+
 function nearestNpc(state: WorldState, player: Inhabitant): Inhabitant | null {
   let best: Inhabitant | null = null;
   let bestDistance = Infinity;
@@ -41,6 +55,21 @@ function chooseQuestion(state: WorldState, player: Inhabitant): string {
 
 export function updateDialogue(state: WorldState): void {
   if (state.tick % SOCIETY_INTERVAL !== 0) return;
+  if (state.tick % (SOCIETY_INTERVAL * 8) === 0) {
+    const speakers = state.inhabitants.filter((inhabitant) => inhabitant.alive);
+    if (speakers.length >= 2) {
+      const speaker = speakers[nextInt(state, 0, speakers.length - 1)];
+      const listeners = speakers.filter(
+        (other) =>
+          other.id !== speaker.id &&
+          other.settlementId === speaker.settlementId &&
+          distance(speaker, other) <= INTERACTION_RADIUS * 2,
+      );
+      if (listeners.length > 0) {
+        pushChat(state, speaker.id, AMBIENT_LINES[nextInt(state, 0, AMBIENT_LINES.length - 1)]);
+      }
+    }
+  }
   const dialogue = state.activeDialogue;
   if (dialogue) {
     const player = state.inhabitants[dialogue.playerId];
@@ -66,6 +95,7 @@ export function updateDialogue(state: WorldState): void {
     question: chooseQuestion(state, player),
     tick: state.tick,
   };
+  pushChat(state, npc.id, state.activeDialogue.question);
   npc.action = 'idle';
   npc.path = null;
   state.nextInteractionTick = state.tick + INTERACTION_COOLDOWN;
@@ -99,6 +129,8 @@ export function answerDialogue(state: WorldState, response: string): boolean {
       : 'Thanks for answering.';
   npc.lastThought = dialogue.npcResponse;
   player.lastThought = `You answered: ${text}`;
+  pushChat(state, player.id, text);
+  pushChat(state, npc.id, dialogue.npcResponse);
   npc.action = 'wandering';
   npc.path = null;
   recordEvent(

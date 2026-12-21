@@ -66,6 +66,8 @@ export function normalizeWorld(state: WorldState): WorldState {
   state.nextEventId ??= state.events.length;
   state.history ??= [];
   state.activeDialogue ??= null;
+  state.chat ??= [];
+  state.nextChatId ??= state.chat.length;
   state.nextInteractionTick ??= 0;
   state.settlements ??= [];
   state.buildings ??= [];
@@ -80,6 +82,8 @@ export function normalizeWorld(state: WorldState): WorldState {
   for (const settlement of state.settlements) {
     settlement.stockpile = { ...INITIAL_RESOURCES, ...settlement.stockpile };
     settlement.priority ??= 'balanced';
+    settlement.mindset ??= 'balanced';
+    settlement.rivalId ??= null;
     settlement.culture ??= { tradition: 'Hearth Keepers', cohesion: 60, celebrations: 0 };
     settlement.leaderId ??= null;
     settlement.happiness ??= 70;

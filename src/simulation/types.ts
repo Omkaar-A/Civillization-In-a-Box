@@ -36,7 +36,12 @@ export type BuildingType =
   | 'workshop'
   | 'energyPlant'
   | 'school'
-  | 'tower';
+  | 'tower'
+  | 'market'
+  | 'temple'
+  | 'library'
+  | 'apartment'
+  | 'castle';
 
 export type SettlementPriority = 'balanced' | 'food' | 'wood' | 'industry';
 
@@ -60,12 +65,16 @@ export interface Building {
   level?: number;
 }
 
+export type CivilizationMindset = 'balanced' | 'explorer' | 'trader' | 'warrior';
+
 export interface Settlement {
   id: number;
   name: string;
   tileIndex: number;
   stockpile: Resources;
   priority: SettlementPriority;
+  mindset: CivilizationMindset;
+  rivalId: number | null;
   culture: Culture;
   leaderId: number | null;
   happiness: number;
@@ -116,6 +125,13 @@ export interface DialogueState {
   tick: number;
   answer?: string;
   npcResponse?: string;
+}
+
+export interface ChatMessage {
+  id: number;
+  tick: number;
+  speakerId: number;
+  text: string;
 }
 
 export type AIAction = 'eat' | 'drink' | 'sleep' | 'work' | 'wander' | 'stop' | 'move' | 'act';
@@ -228,6 +244,8 @@ export interface WorldState {
   nextEventId: number;
   history: HistoryPoint[];
   activeDialogue: DialogueState | null;
+  chat: ChatMessage[];
+  nextChatId: number;
   nextInteractionTick: number;
   stats: WorldStats;
 }
