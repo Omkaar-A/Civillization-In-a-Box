@@ -66,6 +66,22 @@ describe('mind and body control', () => {
     expect(inhabitant.action).toBe('idle');
   });
 
+  it('performs custom multi-word actions without AI', () => {
+    const state = createWorld(19, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    beginThought(inhabitant, 'dance around the box');
+    applyThought(state, inhabitant);
+    expect(inhabitant.action).toBe('acting');
+    expect(inhabitant.actionText).toBe('dance around the box');
+  });
+
+  it('applies typed commands through the host', async () => {
+    const host = new SimHost(createWorld(20, 16, 16, 1));
+    host.enterMind(0);
+    await host.submitThought('eat');
+    expect(host.world.inhabitants[0].action).toBe('seekingFood');
+  });
+
   it('marries an eligible person from a brain prompt', () => {
     const state = createWorld(16, 16, 16, 2);
     const [first, second] = state.inhabitants;

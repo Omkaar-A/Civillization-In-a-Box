@@ -677,6 +677,12 @@ button.close {
   flex-wrap: wrap;
 }
 
+.mind-thought {
+  flex-basis: 100%;
+  color: #b8c7d9;
+  font-size: 12px;
+}
+
 .mind-suggestions {
   position: absolute;
   left: 16px;

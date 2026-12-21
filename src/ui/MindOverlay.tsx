@@ -24,6 +24,11 @@ export function MindOverlay({ host }: { host: SimHost }) {
         <button className="close" onClick={() => host.closeMind()} aria-label="Exit mind">
           ✕
         </button>
+        {inhabitant.lastThought && (
+          <span className="mind-thought" aria-live="polite">
+            {inhabitant.action === 'thinking' ? 'Thinking…' : inhabitant.lastThought}
+          </span>
+        )}
       </div>
       <div className="mind-chat" aria-label="Conversation">
         {messages.length === 0 ? (

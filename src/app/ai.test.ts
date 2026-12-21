@@ -25,6 +25,15 @@ describe('AI interpretation', () => {
     await expect(interpretWithAI('eat', context)).resolves.toBeNull();
   });
 
+  it('does not wait for AI for known commands', async () => {
+    vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(interpretWithAI('eat', context)).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('accepts a valid custom action from the backend', async () => {
     vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
     const fetchMock = vi.fn(async () => ({
