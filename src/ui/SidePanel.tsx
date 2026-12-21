@@ -2,6 +2,7 @@ import type { SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
 import { ACTION_LABELS, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
 import { BrainPanel } from './BrainPanel';
+import { HistoryChart } from './HistoryChart';
 import { housingCapacity, settlementMembers } from '../simulation/settlement';
 import { canDiscoverTechnology, TECHNOLOGIES, TECHNOLOGY_ORDER } from '../simulation/technology';
 import type { Inhabitant, Needs, Resources, SettlementPriority } from '../simulation/types';
@@ -195,6 +196,12 @@ export function SidePanel({ host }: { host: SimHost }) {
         ))}
         {world.events.length === 0 && <div className="detail-row">No historical events yet.</div>}
       </div>
+
+      <h3>Trends</h3>
+      <HistoryChart points={world.history} dataKey="population" label="Population" color="#7cc4ff" />
+      <HistoryChart points={world.history} dataKey="satisfaction" label="Satisfaction" color="#8bc48b" />
+      <HistoryChart points={world.history} dataKey="environment" label="Environment" color="#8bc48b" />
+      <HistoryChart points={world.history} dataKey="food" label="Stored food" color="#e0a458" />
 
       <h3>Inhabitants</h3>
       <ul className="inhabitant-list">

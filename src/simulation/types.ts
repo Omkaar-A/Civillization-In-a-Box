@@ -97,6 +97,16 @@ export interface HistoricalEvent {
   settlementId?: number;
 }
 
+export interface HistoryPoint {
+  tick: number;
+  day: number;
+  population: number;
+  satisfaction: number;
+  environment: number;
+  research: number;
+  food: number;
+}
+
 export type InhabitantAction =
   | 'idle'
   | 'wandering'
@@ -191,5 +201,6 @@ export interface WorldState {
   technology: TechnologyState;
   events: HistoricalEvent[];
   nextEventId: number;
+  history: HistoryPoint[];
   stats: WorldStats;
 }

@@ -1,6 +1,6 @@
 import type { BuildingType, Needs, Resources } from './types';
 
-export const WORLD_VERSION = 3;
+export const WORLD_VERSION = 4;
 
 export const TICKS_PER_DAY = 144;
 export const SIM_MINUTES_PER_TICK = 10;
@@ -38,6 +38,8 @@ export const MANUAL_WALK_TICKS = 20;
 export const SOCIETY_INTERVAL = 24;
 export const CELEBRATION_INTERVAL = TICKS_PER_DAY * 7;
 export const STUDY_TICKS = 4;
+export const HISTORY_INTERVAL = 24;
+export const HISTORY_MAX = 1000;
 
 export const INITIAL_RESOURCES: Resources = {
   food: 20,

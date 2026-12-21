@@ -1,7 +1,7 @@
-import { MANUAL_NUDGE_TICKS, TICK_MS } from '../simulation/constants';
+import { MANUAL_NUDGE_TICKS, TICK_MS, TICKS_PER_DAY } from '../simulation/constants';
 import { createWorld, stepWorld } from '../simulation/engine';
 import { beginThought, releaseControl as releaseInhabitantControl, setManualDirection, stopManual } from '../simulation/mind';
-import { deleteSave, loadGame, saveGame } from '../simulation/save';
+import { deleteSave, loadGame, renameSave, saveGame } from '../simulation/save';
 import { setSettlementPriority } from '../simulation/settlement';
 import { discoverTechnology } from '../simulation/technology';
 import type { SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
@@ -118,7 +118,11 @@ export class SimHost {
     this.acc += dtMs * this.speed;
     let steps = 0;
     while (this.acc >= TICK_MS && steps < 8) {
+      const previousTick = this.world.tick;
       stepWorld(this.world);
+      if (Math.floor(this.world.tick / TICKS_PER_DAY) > Math.floor(previousTick / TICKS_PER_DAY)) {
+        saveGame('Auto-save', this.world);
+      }
       this.acc -= TICK_MS;
       steps++;
     }
@@ -151,5 +155,9 @@ export class SimHost {
 
   delete(name: string): void {
     deleteSave(name);
+  }
+
+  rename(oldName: string, newName: string): boolean {
+    return renameSave(oldName, newName);
   }
 }

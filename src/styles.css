@@ -518,3 +518,33 @@ button.close {
   font-size: 10px;
   color: #9fb7c9;
 }
+
+.history-chart {
+  margin-bottom: 8px;
+}
+
+.chart-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #9fb7c9;
+}
+
+.chart-label strong {
+  color: #e6edf3;
+  font-variant-numeric: tabular-nums;
+}
+
+.history-chart svg {
+  width: 100%;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 6px;
+}
+
+.chart-empty {
+  display: block;
+  color: #9fb7c9;
+  font-size: 11px;
+  padding: 8px 0;
+}

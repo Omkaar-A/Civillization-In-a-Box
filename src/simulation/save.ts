@@ -1,4 +1,6 @@
-import type { WorldState } from './types';
+import { BUILDING_DEFS, INITIAL_RESOURCES, MATURITY_AGE, WORLD_VERSION } from './constants';
+import { assignJobs, createSettlement } from './settlement';
+import type { WorldState, WorldStats } from './types';
 
 export interface SaveSlot {
   name: string;
@@ -7,6 +9,26 @@ export interface SaveSlot {
 }
 
 const STORAGE_KEY = 'civillization-in-a-box:saves';
+
+function defaultStats(): WorldStats {
+  return {
+    foodEaten: 0,
+    waterDrunk: 0,
+    deaths: 0,
+    foodProduced: 0,
+    woodProduced: 0,
+    stoneProduced: 0,
+    mineralsProduced: 0,
+    energyProduced: 0,
+    goodsProduced: 0,
+    buildingsBuilt: 0,
+    births: 0,
+    transportVolume: 0,
+    tradeVolume: 0,
+    celebrations: 0,
+    technologiesDiscovered: 0,
+  };
+}
 
 function readAll(): Record<string, SaveSlot> {
   if (typeof localStorage === 'undefined') return {};
@@ -27,6 +49,72 @@ function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
+export function normalizeWorld(state: WorldState): WorldState {
+  const previousVersion = typeof state.version === 'number' ? state.version : 1;
+  state.version = WORLD_VERSION;
+  state.stats = { ...defaultStats(), ...(state.stats ?? {}) };
+  state.environmentHealth ??= 100;
+  state.jobsDirty ??= false;
+  state.nextSettlementId ??= 0;
+  state.nextBuildingId ??= 0;
+  state.technology = {
+    research: state.technology?.research ?? 0,
+    discovered: state.technology?.discovered ?? [],
+  };
+  state.events ??= [];
+  state.nextEventId ??= state.events.length;
+  state.history ??= [];
+  state.settlements ??= [];
+  state.buildings ??= [];
+
+  if (state.settlements.length === 0 && state.inhabitants.length > 0) {
+    const first = state.inhabitants[0];
+    const x = Math.max(0, Math.min(state.width - 1, Math.floor(first.x)));
+    const z = Math.max(0, Math.min(state.height - 1, Math.floor(first.z)));
+    createSettlement(state, z * state.width + x);
+  }
+
+  for (const settlement of state.settlements) {
+    settlement.stockpile = { ...INITIAL_RESOURCES, ...settlement.stockpile };
+    settlement.priority ??= 'balanced';
+    settlement.culture ??= { tradition: 'Hearth Keepers', cohesion: 60, celebrations: 0 };
+    settlement.leaderId ??= null;
+    settlement.happiness ??= 70;
+  }
+  for (const building of state.buildings) {
+    building.progress ??= building.complete ? BUILDING_DEFS[building.type].work : 0;
+  }
+  for (const inhabitant of state.inhabitants) {
+    inhabitant.settlementId ??= state.settlements[0]?.id ?? 0;
+    inhabitant.occupation ??= inhabitant.ageYears < MATURITY_AGE ? 'child' : 'none';
+    inhabitant.skill ??= 20;
+    inhabitant.workBuildingId ??= -1;
+    inhabitant.workTile ??= -1;
+    inhabitant.parents ??= [];
+    inhabitant.playerControlled ??= false;
+    inhabitant.thought ??= '';
+    inhabitant.lastThought ??= '';
+    inhabitant.thoughtTimer ??= 0;
+    inhabitant.manualMove ??= null;
+    inhabitant.manualTarget ??= null;
+    inhabitant.manualTimer ??= 0;
+    inhabitant.relationships ??= [];
+    inhabitant.partnerId ??= null;
+    inhabitant.education ??= inhabitant.ageYears < MATURITY_AGE ? 0 : 20;
+    inhabitant.needs ??= { food: 80, water: 80, rest: 80 };
+    inhabitant.health ??= 100;
+    inhabitant.alive ??= true;
+    inhabitant.path ??= null;
+    inhabitant.pathIndex ??= 0;
+    inhabitant.targetTile ??= -1;
+    inhabitant.eatingTile ??= -1;
+    inhabitant.action ??= 'wandering';
+    inhabitant.actionTimer ??= 0;
+  }
+  if (previousVersion < 2) assignJobs(state);
+  return state;
+}
+
 export function listSaves(): SaveSlot[] {
   return Object.values(readAll()).sort((a, b) => b.savedAt - a.savedAt);
 }
@@ -38,8 +126,23 @@ export function saveGame(name: string, state: WorldState): void {
 }
 
 export function loadGame(name: string): WorldState | null {
-  const slot = readAll()[name];
-  return slot ? clone(slot.state) : null;
+  try {
+    const slot = readAll()[name];
+    return slot ? normalizeWorld(clone(slot.state)) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function renameSave(oldName: string, newName: string): boolean {
+  const saves = readAll();
+  const slot = saves[oldName];
+  const trimmed = newName.trim();
+  if (!slot || !trimmed || (saves[trimmed] && trimmed !== oldName)) return false;
+  delete saves[oldName];
+  saves[trimmed] = { ...slot, name: trimmed };
+  writeAll(saves);
+  return true;
 }
 
 export function deleteSave(name: string): void {

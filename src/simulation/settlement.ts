@@ -221,12 +221,6 @@ export function assignJobs(state: WorldState): void {
     const foodFactor = settlement.priority === 'food' ? 1.5 : 1;
     const woodFactor = settlement.priority === 'wood' ? 1.5 : 1;
     const industryFactor = settlement.priority === 'industry' ? 2 : 1;
-    add('forager', Math.max(1, Math.floor(workers.length * 0.25 * foodFactor)));
-    add('woodcutter', Math.max(1, Math.floor(workers.length * 0.2 * woodFactor)));
-    add('farmer', farms.length * 2 * foodFactor, farms[0]?.id ?? -1);
-    add('miner', (quarries.length + mines.length * 2) * industryFactor, quarries[0]?.id ?? mines[0]?.id ?? -1);
-    add('artisan', workshops.length * 2 * industryFactor, workshops[0]?.id ?? -1);
-    add('energyWorker', energyPlants.length, energyPlants[0]?.id ?? -1);
     if (schools.length > 0) add('scholar', schools.length * 2, schools[0].id);
     else if (workers.length >= 3) {
       const camp = state.buildings.find(
@@ -234,6 +228,12 @@ export function assignJobs(state: WorldState): void {
       );
       add('scholar', 1, camp?.id ?? -1);
     }
+    add('forager', Math.max(1, Math.floor(workers.length * 0.25 * foodFactor)));
+    add('woodcutter', Math.max(1, Math.floor(workers.length * 0.2 * woodFactor)));
+    add('farmer', farms.length * 2 * foodFactor, farms[0]?.id ?? -1);
+    add('miner', (quarries.length + mines.length * 2) * industryFactor, quarries[0]?.id ?? mines[0]?.id ?? -1);
+    add('artisan', workshops.length * 2 * industryFactor, workshops[0]?.id ?? -1);
+    add('energyWorker', energyPlants.length, energyPlants[0]?.id ?? -1);
 
     if (leader) {
       if (leader.occupation !== 'leader') {

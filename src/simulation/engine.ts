@@ -6,6 +6,7 @@ import {
 } from './constants';
 import { updateEconomy } from './economy';
 import { updateGrowth } from './growth';
+import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
 import { nextInt } from './rng';
 import { assignJobs, createSettlement, updateSettlements } from './settlement';
@@ -34,6 +35,7 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
     technology: { research: 0, discovered: [] },
     events: [],
     nextEventId: 0,
+    history: [],
     stats: {
       foodEaten: 0,
       waterDrunk: 0,
@@ -62,6 +64,7 @@ export function createWorld(seed: number, width = 32, height = 32, population = 
     state.inhabitants.push(createInhabitant(state, i, x, z, settlement.id));
   }
   assignJobs(state);
+  recordHistory(state);
   return state;
 }
 
@@ -112,4 +115,5 @@ export function stepWorld(state: WorldState): void {
   updateGrowth(state);
   updateTechnology(state);
   updateSociety(state);
+  updateHistory(state);
 }

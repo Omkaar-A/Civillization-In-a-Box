@@ -1,61 +1,68 @@
 # Civilization in a Box
 
-An original civilization simulation game. The player oversees a tiny living civilization contained inside a
-transparent glass box: a complete world with terrain, water, plants, and autonomous inhabitants who make their
-own decisions.
+An original civilization simulation game. The player oversees a tiny living civilization inside a transparent glass box: a complete world with terrain, water, plants, settlements, and autonomous inhabitants who make their own decisions.
 
-## Phase 1 — Playable Foundation (current)
+## Current features
 
-- 3D transparent glass box with visible edges, realistic lighting, day/night cycle
-- Seeded procedural terrain with land regions, beaches, forests, rock, and a water plane
-- Autonomous inhabitants with identity, age, personality traits, needs (food, water, rest), health, and memories of
-  what they are doing right now
-- Need-driven behavior: wandering, pathfinding to food and water, eating, drinking, sleeping at night, idle pauses
-- Food system: plant tiles hold finite food that regrows during daytime; eating depletes local stores
-- Water system: inhabitants path to shoreline tiles to drink
-- Starvation and dehydration damage health; death is simulated and recorded
-- Simulation clock: pause, resume, 1× / 2× / 4× speeds; consistent tick-based time (1 tick = 10 sim minutes,
-  1 day = 144 ticks)
-- Civilization dashboard: population, satisfaction, food stores, consumption stats, per-inhabitant needs
-- Inhabitant inspection: click an inhabitant in the 3D view or the list to see needs, health, age, and traits
-- Save / load / delete named civilizations in localStorage; new worlds with a chosen or random seed
+### Phase 1 — Playable foundation
+
+- Transparent 3D glass box, seeded terrain, animated water, and day/night lighting
+- Autonomous inhabitants with identity, age, personality, needs, health, and A* pathfinding
+- Food and water systems, plant regrowth, sleeping, starvation, and death
+- Pause/resume and 1× / 2× / 4× simulation speeds
+
+### Phase 2 — Functional civilization
+
+- Settlements with stockpiles, housing, construction sites, and development priorities
+- Professions including foragers, farmers, woodcutters, miners, builders, artisans, and energy workers
+- Resource production, storage, transportation, trade, currency, and environmental degradation
+- Buildings, population growth, children, and aging
+
+### Phase 3 — Advanced society
+
+- Relationships, partnerships, leadership, culture, cohesion, happiness, and celebrations
+- Education through schools and scholars, plus research-driven technology unlocks
+- Condition-driven historical events for discoveries, inventions, births, celebrations, disagreements, crises, and environmental decline
+
+### Phase 4 — Polish and control
+
+- Instanced vegetation, detailed buildings, leader markers, child scaling, and action animations
+- Historical trend graphs for population, satisfaction, environment, and stored food
+- Automatic daily saves, named saves, renaming, and migration for older save files
+- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D
+- Type a thought such as `eat`, `work`, `sleep`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
+- Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 
 ## Architecture
 
 ```
 src/
-  simulation/    Pure TypeScript, deterministic core. No rendering or React dependencies.
-    rng.ts           Seeded PRNG (mulberry32); state lives in WorldState.rngState
-    terrain.ts       Seeded terrain generation
-    pathfinding.ts   A* over walkable tiles + nearest-tile queries
-    population.ts    Inhabitant creation and need-driven behavior
-    engine.ts        createWorld / stepWorld (one simulation tick)
-    time.ts          Day/night cycle and clock formatting
-    save.ts          localStorage persistence of full simulation state
-    simulation.test.ts  Vitest suite (determinism, needs, economy, pathfinding, saves)
+  simulation/    Pure deterministic TypeScript core. No React or rendering dependencies.
+    engine.ts          World creation and fixed-tick simulation loop
+    population.ts      Needs, movement, work, study, eating, and control behavior
+    settlement.ts      Settlements, buildings, jobs, and priorities
+    economy.ts         Production, construction, transportation, and trade
+    growth.ts          Partnership-based population growth
+    society.ts         Relationships, leadership, culture, and celebrations
+    technology.ts      Research and technology discovery
+    mind.ts            Typed thoughts and direct body control
+    history.ts         Recorded statistics for graphs
+    events.ts          Historical event records
+    save.ts            Versioned saves, migration, rename, load, and delete
   rendering/     React Three Fiber scene. Reads simulation state, never mutates it.
-    Scene.tsx        Canvas, camera, orbit controls
-    GlassBox.tsx     Transparent walls, edges, base
-    TerrainMesh.tsx  Terrain geometry from tile data
-    Water.tsx        Animated water plane
-    Inhabitants.tsx  Animated inhabitants with tick interpolation
-    DayNightLights.tsx  Sun/moon lighting and sky color
-  app/           SimHost: clock accumulator, speed control, selection, save/load wiring
-  ui/            TopBar (clock), SidePanel (dashboard + inspection), SaveBar (persistence)
+  app/           SimHost: clock, selection, mind control, priorities, and persistence
+  ui/            Dashboard, brain panel, technology, events, graphs, and save controls
 ```
 
 ### Determinism
 
-The simulation advances in fixed ticks. All randomness comes from a seeded PRNG whose state is part of the
-save file, so the same seed plus the same sequence of ticks always produces the same world. Rendering is a
-pure function of simulation state and never feeds back into it. Tests verify this by stepping two worlds
-with the same seed and comparing their full serialized states.
+The simulation advances in fixed ticks. All randomness comes from a seeded PRNG whose state is part of the save file, so the same seed plus the same sequence of ticks produces the same world. Rendering is a pure function of simulation state and never feeds back into it. Typed thoughts are interpreted by a deterministic in-game command parser, not an external AI service.
 
 ### Time
 
-- 1 tick = 10 simulated minutes; 1 day = 144 ticks (06:00 → 06:00)
+- 1 tick = 10 simulated minutes; 1 day = 144 ticks
 - Base rate: 1 tick per 200 ms at 1× speed; speeds multiply the tick rate
-- Day is the first half of each cycle; plants regrow only during daytime
+- History is sampled every 24 ticks and capped to keep saves and rendering efficient
 
 ## Development
 
@@ -63,13 +70,10 @@ with the same seed and comparing their full serialized states.
 npm install
 npm run dev      # start the dev server
 npm test         # run the simulation test suite
+npm run smoke    # run a 60-day headless civilization simulation
 npm run build    # typecheck and production build
 ```
 
-## Roadmap
+## GitHub Pages
 
-- **Phase 2 — Functional civilization:** settlements, professions, resource production, population growth,
-  buildings, economic interactions
-- **Phase 3 — Advanced society:** culture, technology, education, leadership, relationships, procedural
-  historical events
-- **Phase 4 — Polish:** richer 3D graphics, animations, statistics graphs, save reliability, performance
+The repository includes a GitHub Actions workflow that builds and deploys the game to GitHub Pages on every push to `main`. In repository settings, set **Pages → Source → GitHub Actions**.
