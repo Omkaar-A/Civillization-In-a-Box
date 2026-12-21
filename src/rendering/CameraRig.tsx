@@ -19,22 +19,23 @@ export function CameraRig({ host }: { host: SimHost }) {
   const orbitPosition = useRef(new THREE.Vector3());
   const orbitTarget = useRef(new THREE.Vector3());
   const lookTarget = useMemo(() => new THREE.Vector3(), []);
-  const wasFirstPerson = useRef(false);
+  const wasCustomView = useRef(false);
 
   useEffect(() => {
     const element = gl.domElement;
     let dragging = false;
     let lastX = 0;
     let lastY = 0;
+    const customView = () => host.cameraMode !== 'third';
     const onPointerDown = (event: PointerEvent) => {
-      if (!host.mindOpen) return;
+      if (!customView()) return;
       dragging = true;
       lastX = event.clientX;
       lastY = event.clientY;
       element.setPointerCapture(event.pointerId);
     };
     const onPointerMove = (event: PointerEvent) => {
-      if (!dragging || !host.mindOpen) return;
+      if (!dragging || !customView()) return;
       host.look(event.clientX - lastX, event.clientY - lastY);
       lastX = event.clientX;
       lastY = event.clientY;
@@ -57,11 +58,11 @@ export function CameraRig({ host }: { host: SimHost }) {
 
   useFrame(() => {
     const inhabitant = host.selectedId === null ? null : host.world.inhabitants[host.selectedId];
-    const firstPerson = host.mindOpen && !!inhabitant?.alive;
-    if (controls) controls.enabled = !firstPerson;
+    const customView = host.cameraMode !== 'third' && !!inhabitant?.alive;
+    if (controls) controls.enabled = !customView;
 
-    if (firstPerson && inhabitant) {
-      if (!wasFirstPerson.current) {
+    if (customView && inhabitant) {
+      if (!wasCustomView.current) {
         orbitPosition.current.copy(camera.position);
         if (controls) orbitTarget.current.copy(controls.target);
       }
@@ -69,22 +70,37 @@ export function CameraRig({ host }: { host: SimHost }) {
       const x = inhabitant.prevX + (inhabitant.x - inhabitant.prevX) * alpha;
       const z = inhabitant.prevZ + (inhabitant.z - inhabitant.prevZ) * alpha;
       const scale = inhabitant.ageYears < 16 ? 0.65 : 1;
-      camera.position.set(x, sampleHeight(x, z) + 0.85 * scale, z);
-      const cosPitch = Math.cos(host.viewPitch);
-      lookTarget.set(
-        camera.position.x + Math.sin(host.viewYaw) * cosPitch,
-        camera.position.y + Math.sin(host.viewPitch),
-        camera.position.z + Math.cos(host.viewYaw) * cosPitch,
-      );
+      const ground = sampleHeight(x, z);
+
+      if (host.cameraMode === 'first') {
+        camera.position.set(x, ground + 0.85 * scale, z);
+        const cosPitch = Math.cos(host.viewPitch);
+        lookTarget.set(
+          camera.position.x + Math.sin(host.viewYaw) * cosPitch,
+          camera.position.y + Math.sin(host.viewPitch),
+          camera.position.z + Math.cos(host.viewYaw) * cosPitch,
+        );
+      } else {
+        camera.position.set(
+          x - Math.sin(host.viewYaw) * 3,
+          ground + 1.8 * scale,
+          z - Math.cos(host.viewYaw) * 3,
+        );
+        lookTarget.set(
+          x + Math.sin(host.viewYaw) * 1.5,
+          ground + 1.0 * scale,
+          z + Math.cos(host.viewYaw) * 1.5,
+        );
+      }
       camera.lookAt(lookTarget);
-    } else if (wasFirstPerson.current) {
+    } else if (wasCustomView.current) {
       camera.position.copy(orbitPosition.current);
       if (controls) {
         controls.target.copy(orbitTarget.current);
         controls.update();
       }
     }
-    wasFirstPerson.current = firstPerson;
+    wasCustomView.current = customView;
   });
 
   return null;

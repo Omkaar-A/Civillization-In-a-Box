@@ -37,6 +37,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
 - Mind control opens a clean full-screen action bar with a persistent conversation chat
+- Switch between third-person, first-person, and third-person-back cameras; questions include suggestions and a highlighted response box
 - Markets, temples, libraries, apartments, and castles add trade, research, cohesion, and housing
 - Single/Rivals mode supports Balanced, Explorer, Trader, and Warrior mindsets with raids and trade
 - High-DPI rendering and ACES filmic tone mapping improve HDR/4K output

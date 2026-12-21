@@ -16,6 +16,7 @@ import type { CivilizationMindset, SettlementPriority, TechnologyId, WorldState 
 import { interpretWithAI } from './ai';
 
 export type Speed = 0 | 1 | 2 | 4;
+export type CameraMode = 'third' | 'first' | 'back';
 
 export function randomSeed(): number {
   return Math.floor(Math.random() * 2147483647);
@@ -26,6 +27,7 @@ export class SimHost {
   speed: Speed = 1;
   selectedId: number | null = null;
   mindOpen = false;
+  cameraMode: CameraMode = 'third';
   viewYaw = 0;
   viewPitch = 0;
   version = 0;
@@ -66,6 +68,7 @@ export class SimHost {
   select(id: number | null): void {
     this.selectedId = id;
     this.mindOpen = false;
+    this.cameraMode = 'third';
     this.emit();
   }
 
@@ -82,11 +85,18 @@ export class SimHost {
       this.viewPitch = 0;
     }
     this.mindOpen = true;
+    this.cameraMode = 'first';
     this.emit();
   }
 
   closeMind(): void {
     this.mindOpen = false;
+    this.cameraMode = 'third';
+    this.emit();
+  }
+
+  setCameraMode(mode: CameraMode): void {
+    this.cameraMode = mode;
     this.emit();
   }
 
@@ -203,6 +213,7 @@ export class SimHost {
     this.acc = 0;
     this.selectedId = null;
     this.mindOpen = false;
+    this.cameraMode = 'third';
     this.worldVersion++;
     this.emit();
   }

@@ -81,6 +81,20 @@ describe('mind and body control', () => {
     expect(first.lastThought).toBe(`I married ${second.name}.`);
   });
 
+  it('switches between third, first, and back perspectives', () => {
+    const host = new SimHost(createWorld(18, 16, 16, 1));
+    expect(host.cameraMode).toBe('third');
+    host.enterMind(0);
+    expect(host.cameraMode).toBe('first');
+    host.setCameraMode('back');
+    expect(host.cameraMode).toBe('back');
+    host.setCameraMode('third');
+    expect(host.cameraMode).toBe('third');
+    host.enterMind(0);
+    host.closeMind();
+    expect(host.cameraMode).toBe('third');
+  });
+
   it('does not kill an inhabitant while an AI thought is pending', () => {
     const state = createWorld(17, 16, 16, 1);
     const inhabitant = state.inhabitants[0];

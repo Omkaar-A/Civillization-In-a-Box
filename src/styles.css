@@ -615,7 +615,7 @@ button.close {
 .mind-chat {
   position: absolute;
   left: 16px;
-  bottom: 86px;
+  bottom: 116px;
   width: min(420px, calc(100% - 32px));
   max-height: 180px;
   overflow-y: auto;
@@ -660,4 +660,38 @@ button.close {
 .world-modes {
   display: flex;
   gap: 4px;
+}
+
+.perspective-buttons {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.perspective-buttons button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.mind-top {
+  flex-wrap: wrap;
+}
+
+.mind-suggestions {
+  position: absolute;
+  left: 16px;
+  bottom: 76px;
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.mind-action-form.question-active input {
+  border-color: #c4a7ff;
+  box-shadow: 0 0 0 2px rgba(196, 167, 255, 0.35);
+}
+
+.dialogue-form input:focus {
+  border-color: #c4a7ff;
+  box-shadow: 0 0 0 2px rgba(196, 167, 255, 0.25);
 }

@@ -1,6 +1,7 @@
 import type { SimHost, Speed } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
 import { dayNumber, isNight, timeString } from '../simulation/time';
+import { PerspectiveButtons } from './PerspectiveButtons';
 
 export function TopBar({ host }: { host: SimHost }) {
   useHostVersion(host);
@@ -18,6 +19,7 @@ export function TopBar({ host }: { host: SimHost }) {
           Rivals
         </button>
       </div>
+      <PerspectiveButtons host={host} />
       <div className="clock">
         <button onClick={() => host.togglePause()}>{host.speed === 0 ? '▶ Resume' : '⏸ Pause'}</button>
         {([1, 2, 4] as Speed[]).map((s) => (
