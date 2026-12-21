@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import type { SimHost } from '../app/SimHost';
 import { useWorldVersion } from '../app/hooks';
 import { DayNightLights } from './DayNightLights';
+import { CameraRig } from './CameraRig';
 import { Buildings } from './Buildings';
 import { GlassBox } from './GlassBox';
 import { Inhabitants } from './Inhabitants';
@@ -20,6 +21,7 @@ export function Scene({ host }: { host: SimHost }) {
       <color attach="background" args={['#0b1020']} />
       <DayNightLights host={host} />
       <SimRunner host={host} />
+      <CameraRig host={host} />
       <TerrainMesh host={host} />
       <Vegetation host={host} />
       <Water host={host} />

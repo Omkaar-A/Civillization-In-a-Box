@@ -140,6 +140,7 @@ export function updateManualControl(state: WorldState, inhabitant: Inhabitant): 
       return;
     }
     const step = Math.min(inhabitant.speed, distance);
+    inhabitant.facing = Math.atan2(dx, dz);
     const x = inhabitant.x + (dx / distance) * step;
     const z = inhabitant.z + (dz / distance) * step;
     if (!isWalkable(state.tiles, state.width, state.height, Math.floor(x), Math.floor(z))) {
@@ -164,6 +165,7 @@ export function updateManualControl(state: WorldState, inhabitant: Inhabitant): 
     }
     const x = inhabitant.x + (dx / length) * inhabitant.speed;
     const z = inhabitant.z + (dz / length) * inhabitant.speed;
+    inhabitant.facing = Math.atan2(dx, dz);
     if (!isWalkable(state.tiles, state.width, state.height, Math.floor(x), Math.floor(z))) {
       inhabitant.manualMove = null;
       inhabitant.action = 'idle';

@@ -29,7 +29,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Instanced vegetation, detailed buildings, leader markers, child scaling, and action animations
 - Historical trend graphs for population, satisfaction, environment, and stored food
 - Automatic daily saves, named saves, renaming, and migration for older save files
-- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D
+- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
 - Type a thought such as `eat`, `work`, `sleep`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history

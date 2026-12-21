@@ -44,10 +44,10 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
       <div className="body-controls">
         <span>Body control</span>
         <div className="direction-pad">
-          <button onClick={() => host.nudgeSelected(0, -1)} aria-label="Move north">↑</button>
-          <button onClick={() => host.nudgeSelected(-1, 0)} aria-label="Move west">←</button>
-          <button onClick={() => host.nudgeSelected(0, 1)} aria-label="Move south">↓</button>
-          <button onClick={() => host.nudgeSelected(1, 0)} aria-label="Move east">→</button>
+          <button onClick={() => host.moveSelected(1, 0)} aria-label="Move forward">↑</button>
+          <button onClick={() => host.moveSelected(0, -1)} aria-label="Move left">←</button>
+          <button onClick={() => host.moveSelected(-1, 0)} aria-label="Move backward">↓</button>
+          <button onClick={() => host.moveSelected(0, 1)} aria-label="Move right">→</button>
         </div>
         <button onClick={() => host.stopBody()} disabled={!inh.alive}>Stop</button>
         <button onClick={() => host.releaseBody()} disabled={!inh.alive}>Release</button>
@@ -55,7 +55,7 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
       <div className="detail-row">
         {inh.alive
           ? inh.playerControlled
-            ? 'Manual control active. Release to let them act independently.'
+            ? 'Manual control active. Drag the 3D view to look around; release to act independently.'
             : 'Autonomous control. Enter a thought or take the body.'
           : 'This inhabitant has died.'}
       </div>
