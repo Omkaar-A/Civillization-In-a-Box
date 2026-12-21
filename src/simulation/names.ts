@@ -1,14 +1,20 @@
 import { nextInt } from './rng';
 import type { WorldState } from './types';
 
-const FIRST_NAMES = [
-  'Ada', 'Bram', 'Cora', 'Dain', 'Elias', 'Freya', 'Goran', 'Hana', 'Ivo', 'Jana',
-  'Kess', 'Lena', 'Milo', 'Nora', 'Osric', 'Pia', 'Quinn', 'Rhea', 'Soren', 'Tala',
-  'Umar', 'Vera', 'Wren', 'Xander', 'Yara', 'Zane', 'Alba', 'Boris', 'Cyra', 'Dmitri',
-  'Esme', 'Florian', 'Greta', 'Haru', 'Ingrid', 'Jonas', 'Katya', 'Liam', 'Mira', 'Nikolai',
-  'Orla', 'Pavel', 'Rosa', 'Stellan', 'Thalia', 'Ulric', 'Violet', 'Winter', 'Yusuf', 'Zora',
-  'Ansel', 'Briar', 'Calla', 'Dorian', 'Elowen', 'Fenn', 'Galen', 'Isolde', 'Jorah', 'Kira',
-  'Leif', 'Maren', 'Nico', 'Opal', 'Rook', 'Sable', 'Tovin', 'Una', 'Vale', 'Wyn',
+type Gender = 'female' | 'male';
+
+const FEMALE_NAMES = [
+  'Ada', 'Cora', 'Freya', 'Hana', 'Jana', 'Lena', 'Nora', 'Pia', 'Rhea', 'Tala',
+  'Vera', 'Yara', 'Zora', 'Alba', 'Cyra', 'Esme', 'Greta', 'Ingrid', 'Katya', 'Mira',
+  'Orla', 'Rosa', 'Thalia', 'Violet', 'Calla', 'Elowen', 'Isolde', 'Kira', 'Maren', 'Opal',
+  'Una', 'Anja', 'Celia', 'Dalia', 'Elsa', 'Fiona', 'Gwen', 'Hilda', 'Iona', 'Leila',
+] as const;
+
+const MALE_NAMES = [
+  'Bram', 'Dain', 'Elias', 'Goran', 'Ivo', 'Milo', 'Osric', 'Soren', 'Umar', 'Xander',
+  'Zane', 'Boris', 'Dmitri', 'Florian', 'Jonas', 'Liam', 'Nikolai', 'Pavel', 'Stellan', 'Ulric',
+  'Ansel', 'Dorian', 'Fenn', 'Galen', 'Jorah', 'Leif', 'Nico', 'Tovin', 'Alfred', 'Arthur',
+  'Benjamin', 'Callum', 'David', 'Edward', 'Felix', 'Henry', 'Isaac', 'Julian', 'Lucas', 'Mateo',
 ] as const;
 
 const SURNAMES = [
@@ -17,15 +23,23 @@ const SURNAMES = [
   'Thorn', 'Vale', 'Winter', 'Wood', 'Wren', 'Stonebridge', 'Riverton', 'Emberly', 'Willowbrook', 'Ashford',
 ] as const;
 
-export function createUniqueName(state: WorldState, usedNames?: Set<string>): string {
+const POOLS: Record<Gender, readonly string[]> = { female: FEMALE_NAMES, male: MALE_NAMES };
+
+export function isNameForGender(name: string, gender: Gender): boolean {
+  const first = name.trim().split(/\s+/)[0];
+  return POOLS[gender].includes(first);
+}
+
+export function createUniqueName(state: WorldState, gender: Gender, usedNames?: Set<string>): string {
   const used = usedNames ?? new Set(state.inhabitants.map((inhabitant) => inhabitant.name));
+  const pool = POOLS[gender];
   for (let attempt = 0; attempt < 200; attempt++) {
-    const first = FIRST_NAMES[nextInt(state, 0, FIRST_NAMES.length - 1)];
+    const first = pool[nextInt(state, 0, pool.length - 1)];
     const last = SURNAMES[nextInt(state, 0, SURNAMES.length - 1)];
     const name = `${first} ${last}`;
     if (!used.has(name)) return name;
   }
-  const first = FIRST_NAMES[nextInt(state, 0, FIRST_NAMES.length - 1)];
+  const first = pool[nextInt(state, 0, pool.length - 1)];
   const last = SURNAMES[nextInt(state, 0, SURNAMES.length - 1)];
   let suffix = 2;
   let name = `${first} ${last}`;
@@ -39,8 +53,12 @@ export function createUniqueName(state: WorldState, usedNames?: Set<string>): st
 export function ensureUniqueNames(state: WorldState): void {
   const used = new Set<string>();
   for (const inhabitant of state.inhabitants) {
-    if (!inhabitant.name || used.has(inhabitant.name)) {
-      inhabitant.name = createUniqueName(state, used);
+    if (
+      !inhabitant.name ||
+      used.has(inhabitant.name) ||
+      !isNameForGender(inhabitant.name, inhabitant.gender)
+    ) {
+      inhabitant.name = createUniqueName(state, inhabitant.gender, used);
     }
     used.add(inhabitant.name);
   }

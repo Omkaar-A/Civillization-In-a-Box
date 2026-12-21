@@ -35,6 +35,22 @@ describe('phase 3 society systems', () => {
     expect(state.settlements[0].leaderId).not.toBeNull();
   });
 
+  it('forms marriages readily between nearby adults', () => {
+    const state = createWorld(28, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.ageYears = 25;
+    second.ageYears = 25;
+    first.x = second.x;
+    first.z = second.z;
+    state.tick = SOCIETY_INTERVAL;
+
+    updateSociety(state);
+    expect(first.partnerId).toBe(second.id);
+    expect(second.partnerId).toBe(first.id);
+  });
+
   it('prevents same-gender, related, and age-30 marriages', () => {
     const state = createWorld(25, 16, 16, 3);
     const [first, second, third] = state.inhabitants;
@@ -54,7 +70,7 @@ describe('phase 3 society systems', () => {
     expect(marry(state, first, third)).toBe(false);
   });
 
-  it('ends partnerships when someone turns 30', () => {
+  it('keeps partnerships after someone turns 30', () => {
     const state = createWorld(26, 16, 16, 2);
     const [first, second] = state.inhabitants;
     first.gender = 'female';
@@ -66,8 +82,37 @@ describe('phase 3 society systems', () => {
     state.tick = SOCIETY_INTERVAL;
 
     updateSociety(state);
+    expect(first.partnerId).toBe(second.id);
+    expect(second.partnerId).toBe(first.id);
+  });
+
+  it('only divorces elderly couples during hardship', () => {
+    const state = createWorld(27, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.ageYears = 85;
+    second.ageYears = 85;
+    first.partnerId = second.id;
+    second.partnerId = first.id;
+    first.health = 100;
+    second.health = 100;
+    first.needs = { food: 100, water: 100, rest: 100 };
+    second.needs = { food: 100, water: 100, rest: 100 };
+    first.relationships = [{ id: second.id, affinity: 80 }];
+    second.relationships = [{ id: first.id, affinity: 80 }];
+    state.tick = SOCIETY_INTERVAL;
+
+    updateSociety(state);
+    expect(first.partnerId).toBe(second.id);
+
+    first.health = 20;
+    first.needs = { food: 0, water: 0, rest: 0 };
+    second.needs = { food: 0, water: 0, rest: 0 };
+    updateSociety(state);
     expect(first.partnerId).toBeNull();
     expect(second.partnerId).toBeNull();
+    expect(state.events.some((event) => event.type === 'divorce')).toBe(true);
   });
 
   it('holds celebrations when food and cohesion are sufficient', () => {

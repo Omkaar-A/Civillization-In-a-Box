@@ -1,8 +1,10 @@
 import {
   CELEBRATION_INTERVAL,
+  MARRIAGE_AFFINITY_THRESHOLD,
   MARRIAGE_MAX_AGE,
   MARRIAGE_MIN_AGE,
   MATURITY_AGE,
+  OLD_AGE,
   SOCIETY_INTERVAL,
 } from './constants';
 import { hasRecentEvent, recordEvent } from './events';
@@ -119,14 +121,45 @@ function updateLeadership(state: WorldState, settlement: Settlement): void {
   }
 }
 
+function shouldDivorce(state: WorldState, first: Inhabitant, second: Inhabitant): boolean {
+  if (!first.alive || !second.alive) return true;
+  if (first.ageYears < OLD_AGE || second.ageYears < OLD_AGE) return false;
+  const settlement = state.settlements.find((item) => item.id === first.settlementId);
+  const averageNeeds =
+    (first.needs.food + first.needs.water + first.needs.rest + second.needs.food + second.needs.water + second.needs.rest) /
+    6;
+  return (
+    first.health < 50 ||
+    second.health < 50 ||
+    first.infection > 0 ||
+    second.infection > 0 ||
+    averageNeeds < 35 ||
+    affinity(first, second) < 20 ||
+    (settlement?.happiness ?? 100) < 40 ||
+    (settlement ? settlement.stockpile.food < 2 : false)
+  );
+}
+
 function updateRelationships(state: WorldState, settlement: Settlement): void {
   const members = settlementMembers(state, settlement.id);
   for (const inhabitant of members) {
     if (inhabitant.partnerId === null) continue;
     const partner = state.inhabitants[inhabitant.partnerId];
-    if (!partner || !isMarriageEligible(state, inhabitant, partner)) {
+    if (!partner || !partner.alive) {
       inhabitant.partnerId = null;
       if (partner?.partnerId === inhabitant.id) partner.partnerId = null;
+      continue;
+    }
+    if (shouldDivorce(state, inhabitant, partner)) {
+      inhabitant.partnerId = null;
+      partner.partnerId = null;
+      recordEvent(
+        state,
+        'divorce',
+        'A marriage ended',
+        `${inhabitant.name} and ${partner.name} separated after a difficult later life.`,
+        settlement.id,
+      );
     }
   }
   for (let i = 0; i < members.length; i++) {
@@ -137,10 +170,10 @@ function updateRelationships(state: WorldState, settlement: Settlement): void {
       if (distance <= 6) {
         const sharedWork =
           first.occupation === second.occupation && first.occupation !== 'none' && first.occupation !== 'child';
-        adjustAffinity(first, second, sharedWork ? 2 : 1);
+        adjustAffinity(first, second, sharedWork ? 6 : 5);
       }
       const currentAffinity = affinity(first, second);
-      if (currentAffinity >= 60 && canMarry(state, first, second)) {
+      if (currentAffinity >= MARRIAGE_AFFINITY_THRESHOLD && canMarry(state, first, second)) {
         marry(state, first, second);
       }
       if (
