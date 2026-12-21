@@ -18,7 +18,8 @@ export function SaveBar({ host }: { host: SimHost }) {
   }, [day]);
 
   return (
-    <footer className="savebar panel">
+    <aside className="saved-worlds-sidebar panel" aria-label="Saved worlds">
+      <h2>Saved worlds</h2>
       <div className="save-controls">
         <input
           value={name}
@@ -83,6 +84,6 @@ export function SaveBar({ host }: { host: SimHost }) {
         ))}
         {saves.length === 0 && <div className="save-row empty">No saves yet.</div>}
       </div>
-    </footer>
+    </aside>
   );
 }
