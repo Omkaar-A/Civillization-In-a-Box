@@ -1,5 +1,6 @@
-import { TICK_MS } from '../simulation/constants';
+import { MANUAL_NUDGE_TICKS, TICK_MS } from '../simulation/constants';
 import { createWorld, stepWorld } from '../simulation/engine';
+import { beginThought, releaseControl as releaseInhabitantControl, setManualDirection, stopManual } from '../simulation/mind';
 import { deleteSave, loadGame, saveGame } from '../simulation/save';
 import { setSettlementPriority } from '../simulation/settlement';
 import type { SettlementPriority, WorldState } from '../simulation/types';
@@ -14,6 +15,7 @@ export class SimHost {
   world: WorldState;
   speed: Speed = 1;
   selectedId: number | null = null;
+  mindOpen = false;
   version = 0;
   worldVersion = 0;
   private acc = 0;
@@ -50,6 +52,49 @@ export class SimHost {
 
   select(id: number | null): void {
     this.selectedId = id;
+    this.mindOpen = false;
+    this.emit();
+  }
+
+  enterMind(id: number): void {
+    this.selectedId = id;
+    this.mindOpen = true;
+    this.emit();
+  }
+
+  closeMind(): void {
+    this.mindOpen = false;
+    this.emit();
+  }
+
+  submitThought(prompt: string): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant?.alive) beginThought(inhabitant, prompt);
+    this.emit();
+  }
+
+  nudgeSelected(x: number, z: number): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant?.alive) setManualDirection(inhabitant, x, z, MANUAL_NUDGE_TICKS);
+    this.emit();
+  }
+
+  stopBody(): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant) stopManual(inhabitant);
+    this.emit();
+  }
+
+  releaseBody(): void {
+    if (this.selectedId === null) return;
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (inhabitant) {
+      releaseInhabitantControl(inhabitant);
+      inhabitant.action = 'wandering';
+    }
     this.emit();
   }
 
@@ -78,6 +123,7 @@ export class SimHost {
     this.world = world;
     this.acc = 0;
     this.selectedId = null;
+    this.mindOpen = false;
     this.worldVersion++;
     this.emit();
   }

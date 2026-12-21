@@ -1,6 +1,7 @@
 import type { SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
 import { ACTION_LABELS, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
+import { BrainPanel } from './BrainPanel';
 import { housingCapacity, settlementMembers } from '../simulation/settlement';
 import type { Inhabitant, Needs, Resources, SettlementPriority } from '../simulation/types';
 
@@ -26,7 +27,17 @@ function NeedsMini({ needs }: { needs: Needs }) {
   );
 }
 
-function SelectedDetail({ host, inh, onClose }: { host: SimHost; inh: Inhabitant; onClose: () => void }) {
+function SelectedDetail({
+  host,
+  inh,
+  onClose,
+  onEnter,
+}: {
+  host: SimHost;
+  inh: Inhabitant;
+  onClose: () => void;
+  onEnter: () => void;
+}) {
   const settlement = host.world.settlements.find((item) => item.id === inh.settlementId);
   return (
     <div className="detail">
@@ -50,6 +61,7 @@ function SelectedDetail({ host, inh, onClose }: { host: SimHost; inh: Inhabitant
             Sociability {Math.round(inh.personality.sociability * 100)}% · Curiosity{' '}
             {Math.round(inh.personality.curiosity * 100)}% · Diligence {Math.round(inh.personality.diligence * 100)}%
           </div>
+          <button className="enter-mind" onClick={onEnter}>🧠 Enter mind</button>
         </>
       ) : (
         <div className="detail-row">This inhabitant died at age {inh.ageYears.toFixed(1)}.</div>
@@ -159,7 +171,17 @@ export function SidePanel({ host }: { host: SimHost }) {
         ))}
         {alive.length === 0 && <li className="empty">The box is silent. No inhabitants remain.</li>}
       </ul>
-      {selected && <SelectedDetail host={host} inh={selected} onClose={() => host.select(null)} />}
+      {selected &&
+        (host.mindOpen ? (
+          <BrainPanel host={host} inh={selected} onClose={() => host.closeMind()} />
+        ) : (
+          <SelectedDetail
+            host={host}
+            inh={selected}
+            onClose={() => host.select(null)}
+            onEnter={() => host.enterMind(selected.id)}
+          />
+        ))}
     </aside>
   );
 }

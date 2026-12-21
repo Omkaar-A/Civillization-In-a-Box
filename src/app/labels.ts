@@ -10,6 +10,7 @@ export const ACTION_LABELS: Record<InhabitantAction, string> = {
   sleeping: 'Sleeping',
   seekingWork: 'Going to work',
   working: 'Working',
+  thinking: 'Thinking',
 };
 
 export const OCCUPATION_LABELS: Record<Occupation, string> = {

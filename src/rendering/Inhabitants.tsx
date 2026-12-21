@@ -18,6 +18,7 @@ export function Inhabitants({ host }: { host: SimHost }) {
           host={host}
           id={inh.id}
           selected={host.selectedId === inh.id}
+          mindOpen={host.mindOpen && host.selectedId === inh.id}
           sampleHeight={sampleHeight}
         />
       ))}
@@ -29,10 +30,11 @@ interface InhabitantMeshProps {
   host: SimHost;
   id: number;
   selected: boolean;
+  mindOpen: boolean;
   sampleHeight: (x: number, z: number) => number;
 }
 
-const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, sampleHeight }: InhabitantMeshProps) {
+const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOpen, sampleHeight }: InhabitantMeshProps) {
   const group = useRef<THREE.Group>(null!);
   const color = host.world.inhabitants[id]?.color ?? ([1, 1, 1] as [number, number, number]);
   const materialColor = useMemo(() => new THREE.Color(color[0], color[1], color[2]), [color]);
@@ -44,7 +46,12 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, sample
     const a = host.alpha;
     const x = inh.prevX + (inh.x - inh.prevX) * a;
     const z = inh.prevZ + (inh.z - inh.prevZ) * a;
-    const moving = inh.action === 'wandering' || inh.action === 'seekingFood' || inh.action === 'seekingWater';
+    const moving =
+      inh.action === 'wandering' ||
+      inh.action === 'seekingFood' ||
+      inh.action === 'seekingWater' ||
+      inh.action === 'seekingWork' ||
+      (inh.playerControlled && (inh.manualMove !== null || inh.manualTarget !== null));
     const bob = moving ? Math.abs(Math.sin(state.clock.elapsedTime * 7 + id * 2)) * 0.07 : 0;
     g.position.set(x, sampleHeight(x, z) + bob, z);
   });
@@ -62,10 +69,23 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, sample
         <capsuleGeometry args={[0.16, 0.35, 4, 8]} />
         <meshStandardMaterial color={materialColor} roughness={0.6} />
       </mesh>
-      <mesh position={[0, 0.85, 0]} castShadow>
+      <mesh
+        position={[0, 0.85, 0]}
+        castShadow
+        onClick={(event) => {
+          event.stopPropagation();
+          host.enterMind(id);
+        }}
+      >
         <sphereGeometry args={[0.13, 12, 12]} />
         <meshStandardMaterial color="#e8c39e" roughness={0.7} />
       </mesh>
+      {mindOpen && (
+        <mesh position={[0, 1.06, 0]}>
+          <sphereGeometry args={[0.06, 8, 8]} />
+          <meshBasicMaterial color="#ff7ac8" />
+        </mesh>
+      )}
       {selected && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
           <ringGeometry args={[0.28, 0.38, 24]} />

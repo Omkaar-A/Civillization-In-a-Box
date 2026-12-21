@@ -72,7 +72,8 @@ export type InhabitantAction =
   | 'drinking'
   | 'sleeping'
   | 'seekingWork'
-  | 'working';
+  | 'working'
+  | 'thinking';
 
 export interface Personality {
   sociability: number;
@@ -106,6 +107,13 @@ export interface Inhabitant {
   workBuildingId: number;
   workTile: number;
   parents: number[];
+  playerControlled: boolean;
+  thought: string;
+  lastThought: string;
+  thoughtTimer: number;
+  manualMove: { x: number; z: number } | null;
+  manualTarget: { x: number; z: number } | null;
+  manualTimer: number;
 }
 
 export interface WorldStats {

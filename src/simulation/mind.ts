@@ -1,0 +1,179 @@
+import { MANUAL_WALK_TICKS, THINK_TICKS } from './constants';
+import { isWalkable } from './pathfinding';
+import type { Inhabitant, WorldState } from './types';
+
+function clamp(value: number, min: number, max: number): number {
+  return value < min ? min : value > max ? max : value;
+}
+
+export function beginThought(inhabitant: Inhabitant, prompt: string): void {
+  const text = prompt.trim();
+  if (!text) return;
+  inhabitant.playerControlled = true;
+  inhabitant.thought = text;
+  inhabitant.lastThought = 'Thinking…';
+  inhabitant.thoughtTimer = THINK_TICKS;
+  inhabitant.action = 'thinking';
+  inhabitant.path = null;
+  inhabitant.manualMove = null;
+  inhabitant.manualTarget = null;
+  inhabitant.manualTimer = 0;
+}
+
+export function releaseControl(inhabitant: Inhabitant): void {
+  inhabitant.playerControlled = false;
+  inhabitant.manualMove = null;
+  inhabitant.manualTarget = null;
+  inhabitant.manualTimer = 0;
+  inhabitant.path = null;
+}
+
+export function stopManual(inhabitant: Inhabitant): void {
+  inhabitant.playerControlled = true;
+  inhabitant.manualMove = null;
+  inhabitant.manualTarget = null;
+  inhabitant.manualTimer = 0;
+  inhabitant.path = null;
+  inhabitant.action = 'idle';
+  inhabitant.actionTimer = 0;
+}
+
+export function setManualDirection(
+  inhabitant: Inhabitant,
+  x: number,
+  z: number,
+  timer = 0,
+): void {
+  inhabitant.playerControlled = true;
+  inhabitant.manualMove = { x, z };
+  inhabitant.manualTarget = null;
+  inhabitant.manualTimer = timer;
+  inhabitant.path = null;
+  inhabitant.action = 'wandering';
+}
+
+export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
+  const text = inhabitant.thought.toLowerCase();
+  if (/\b(stop|halt|freeze)\b/.test(text)) {
+    stopManual(inhabitant);
+    inhabitant.lastThought = 'Stopped.';
+    return;
+  }
+  const coordinates = text.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  if (coordinates) {
+    const x = clamp(Number(coordinates[1]), 0, state.width);
+    const z = clamp(Number(coordinates[2]), 0, state.height);
+    inhabitant.playerControlled = true;
+    inhabitant.manualTarget = { x, z };
+    inhabitant.manualMove = null;
+    inhabitant.manualTimer = 0;
+    inhabitant.path = null;
+    inhabitant.action = 'wandering';
+    inhabitant.lastThought = `Moving to ${x}, ${z}.`;
+    return;
+  }
+  if (/\b(sleep|nap|bed|rest)\b/.test(text)) {
+    releaseControl(inhabitant);
+    inhabitant.action = 'sleeping';
+    inhabitant.lastThought = 'I will sleep.';
+    return;
+  }
+  if (/\b(eat|food|hungry)\b/.test(text)) {
+    releaseControl(inhabitant);
+    inhabitant.action = 'seekingFood';
+    inhabitant.lastThought = 'I will find food.';
+    return;
+  }
+  if (/\b(drink|water|thirsty)\b/.test(text)) {
+    releaseControl(inhabitant);
+    inhabitant.action = 'seekingWater';
+    inhabitant.lastThought = 'I will find water.';
+    return;
+  }
+  if (/\b(work|job|build|farm|mine|gather)\b/.test(text)) {
+    releaseControl(inhabitant);
+    inhabitant.action = 'seekingWork';
+    inhabitant.lastThought = 'I will go to work.';
+    return;
+  }
+  const directions: Array<[RegExp, number, number]> = [
+    [/\bnorth\b/, 0, -1],
+    [/\bsouth\b/, 0, 1],
+    [/\beast\b/, 1, 0],
+    [/\bwest\b/, -1, 0],
+  ];
+  for (const [pattern, x, z] of directions) {
+    if (pattern.test(text)) {
+      setManualDirection(inhabitant, x, z, MANUAL_WALK_TICKS);
+      inhabitant.lastThought = `Walking ${pattern.source.replace(/\\b/g, '')}.`;
+      return;
+    }
+  }
+  if (/\b(wander|explore)\b/.test(text)) {
+    releaseControl(inhabitant);
+    inhabitant.action = 'wandering';
+    inhabitant.lastThought = 'I will wander and explore.';
+    return;
+  }
+  releaseControl(inhabitant);
+  inhabitant.action = 'idle';
+  inhabitant.actionTimer = 4;
+  inhabitant.lastThought = 'I will observe my surroundings.';
+}
+
+export function updateManualControl(state: WorldState, inhabitant: Inhabitant): void {
+  if (inhabitant.manualTimer > 0) {
+    inhabitant.manualTimer -= 1;
+    if (inhabitant.manualTimer === 0) inhabitant.manualMove = null;
+  }
+
+  if (inhabitant.manualTarget) {
+    const target = inhabitant.manualTarget;
+    const dx = target.x - inhabitant.x;
+    const dz = target.z - inhabitant.z;
+    const distance = Math.hypot(dx, dz);
+    if (distance <= 0.05) {
+      inhabitant.x = target.x;
+      inhabitant.z = target.z;
+      inhabitant.manualTarget = null;
+      inhabitant.action = 'idle';
+      return;
+    }
+    const step = Math.min(inhabitant.speed, distance);
+    const x = inhabitant.x + (dx / distance) * step;
+    const z = inhabitant.z + (dz / distance) * step;
+    if (!isWalkable(state.tiles, state.width, state.height, Math.floor(x), Math.floor(z))) {
+      inhabitant.manualTarget = null;
+      inhabitant.action = 'idle';
+      inhabitant.lastThought = 'The way is blocked.';
+      return;
+    }
+    inhabitant.x = x;
+    inhabitant.z = z;
+    inhabitant.action = 'wandering';
+    return;
+  }
+
+  if (inhabitant.manualMove) {
+    const { x: dx, z: dz } = inhabitant.manualMove;
+    const length = Math.hypot(dx, dz);
+    if (length === 0) {
+      inhabitant.manualMove = null;
+      inhabitant.action = 'idle';
+      return;
+    }
+    const x = inhabitant.x + (dx / length) * inhabitant.speed;
+    const z = inhabitant.z + (dz / length) * inhabitant.speed;
+    if (!isWalkable(state.tiles, state.width, state.height, Math.floor(x), Math.floor(z))) {
+      inhabitant.manualMove = null;
+      inhabitant.action = 'idle';
+      return;
+    }
+    inhabitant.x = x;
+    inhabitant.z = z;
+    inhabitant.action = 'wandering';
+    return;
+  }
+
+  inhabitant.action = 'idle';
+}

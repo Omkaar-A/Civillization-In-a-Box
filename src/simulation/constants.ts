@@ -32,6 +32,9 @@ export const BUILD_DECISION_INTERVAL = 48;
 export const TRANSPORT_INTERVAL = 24;
 export const TRADE_INTERVAL = 48;
 export const BIRTH_INTERVAL = TICKS_PER_DAY * 3;
+export const THINK_TICKS = 4;
+export const MANUAL_NUDGE_TICKS = 4;
+export const MANUAL_WALK_TICKS = 20;
 
 export const INITIAL_RESOURCES: Resources = {
   food: 20,

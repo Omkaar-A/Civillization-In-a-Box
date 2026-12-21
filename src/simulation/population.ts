@@ -13,6 +13,7 @@ import {
   YEAR_TICKS,
 } from './constants';
 import { performWork } from './economy';
+import { applyThought, updateManualControl } from './mind';
 import { findPath, isShoreTile, isWalkable, nearestTile } from './pathfinding';
 import { nextFloat, nextInt, pick } from './rng';
 import { getBuilding, getSettlement } from './settlement';
@@ -87,6 +88,13 @@ export function createInhabitant(
     workBuildingId: -1,
     workTile: -1,
     parents,
+    playerControlled: false,
+    thought: '',
+    lastThought: '',
+    thoughtTimer: 0,
+    manualMove: null,
+    manualTarget: null,
+    manualTimer: 0,
   };
 }
 
@@ -341,6 +349,16 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     inh.alive = false;
     inh.path = null;
     state.stats.deaths++;
+    return;
+  }
+
+  if (inh.thoughtTimer > 0) {
+    inh.thoughtTimer -= 1;
+    if (inh.thoughtTimer === 0) applyThought(state, inh);
+    return;
+  }
+  if (inh.playerControlled) {
+    updateManualControl(state, inh);
     return;
   }
 
