@@ -13,7 +13,9 @@ import type { WorldState } from './types';
 const VIRUSES = ['Box fever', 'Glass plague', 'River virus', 'Ash cough'] as const;
 
 export function updateDiseases(state: WorldState): void {
-  const inhabitants = state.inhabitants.filter((inhabitant) => inhabitant.alive);
+  const inhabitants = state.inhabitants.filter(
+    (inhabitant) => inhabitant.alive && inhabitant.thoughtTimer >= 0,
+  );
   for (const inhabitant of inhabitants) {
     if (inhabitant.infection > 0) {
       if (inhabitant.ageYears >= OLD_AGE) {

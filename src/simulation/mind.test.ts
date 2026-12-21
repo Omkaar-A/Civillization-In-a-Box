@@ -81,6 +81,18 @@ describe('mind and body control', () => {
     expect(first.lastThought).toBe(`I married ${second.name}.`);
   });
 
+  it('does not kill an inhabitant while an AI thought is pending', () => {
+    const state = createWorld(17, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    inhabitant.health = 0.1;
+    inhabitant.needs = { food: 0, water: 0, rest: 0 };
+    inhabitant.thoughtTimer = -1;
+
+    stepWorld(state);
+    expect(inhabitant.alive).toBe(true);
+    expect(state.stats.deaths).toBe(0);
+  });
+
   it('moves relative to the first-person view', () => {
     const host = new SimHost(createWorld(14, 16, 16, 1));
     host.enterMind(0);

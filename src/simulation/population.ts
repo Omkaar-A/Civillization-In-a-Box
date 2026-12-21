@@ -397,6 +397,7 @@ function move(state: WorldState, inh: Inhabitant): void {
 
 export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
   if (!inh.alive) return;
+  if (inh.thoughtTimer < 0) return;
   inh.prevX = inh.x;
   inh.prevZ = inh.z;
   inh.ageYears += 1 / YEAR_TICKS;
@@ -445,7 +446,6 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     return;
   }
 
-  if (inh.thoughtTimer < 0) return;
   if (inh.thoughtTimer > 0) {
     inh.thoughtTimer -= 1;
     if (inh.thoughtTimer === 0) applyThought(state, inh);
