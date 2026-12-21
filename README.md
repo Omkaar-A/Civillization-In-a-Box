@@ -99,9 +99,9 @@ By default, Enter Mind uses the deterministic in-game parser. To enable real AI 
 3. In GitHub **Settings → Secrets and variables → Actions → Variables**, add `VITE_AI_ENDPOINT` with that function URL.
 4. Run **Actions → Deploy to GitHub Pages → Run workflow** again.
 
-The Python backend uses only the standard library, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
+The Python backend uses FastAPI, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
 
-Run backend tests with `python3 test_interpret.py`.
+Run backend tests with `python3 -m pip install -r requirements.txt && python3 test_interpret.py`.
 
 ## GitHub Pages
 

@@ -1,1 +1,1 @@
-# Standard library only; no external packages required.
+fastapi>=0.162.3
