@@ -81,8 +81,8 @@ npm run build    # typecheck and production build
 By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for custom prompts:
 
 1. Get a Groq API key from [GroqCloud API Keys](https://console.groq.com/keys). Don’t paste it in chat or commit it.
-2. Deploy `vercel-api` to Vercel:
-   - Import the GitHub repository in Vercel and set **Root Directory** to `vercel-api`.
+2. Deploy the Python backend to Vercel:
+   - Import the GitHub repository in Vercel, leave **Root Directory** blank, and set **Framework Preset** to Python.
    - Add environment variables:
      - `GROQ_API_KEY` — required, server-side only
      - `GROQ_MODEL` — optional, defaults to `llama-3.3-70b-versatile`
@@ -93,7 +93,7 @@ By default, Enter Mind uses the deterministic in-game parser. To enable real AI 
 
 The Python backend uses only the standard library, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
 
-Run backend tests with `python3 vercel-api/test_interpret.py`.
+Run backend tests with `python3 test_interpret.py`.
 
 ## GitHub Pages
 
