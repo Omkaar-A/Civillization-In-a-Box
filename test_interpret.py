@@ -1,6 +1,6 @@
 import unittest
 
-from api.interpret import validate_interpretation
+from app import validate_interpretation
 
 
 class ValidateInterpretationTests(unittest.TestCase):

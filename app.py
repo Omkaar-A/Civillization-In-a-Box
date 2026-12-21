@@ -2,8 +2,12 @@ import json
 import math
 import os
 import re
-from http.server import BaseHTTPRequestHandler
 from urllib import request
+
+from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 ACTIONS = {'eat', 'drink', 'sleep', 'work', 'wander', 'stop', 'move', 'act'}
 ALLOWED_ORIGINS = set(
@@ -86,68 +90,54 @@ def call_groq(prompt, context):
     return validate_interpretation(json.loads(cleaned), context)
 
 
-class handler(BaseHTTPRequestHandler):
-    def log_message(self, format, *args):
-        pass
+app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=sorted(ALLOWED_ORIGINS),
+    allow_methods=['POST', 'OPTIONS'],
+    allow_headers=['Content-Type'],
+)
 
-    def origin_allowed(self):
-        origin = self.headers.get('Origin')
-        return not origin or origin in ALLOWED_ORIGINS
 
-    def send_json(self, status, payload):
-        self.send_response(status)
-        self.send_header('Content-Type', 'application/json')
-        origin = self.headers.get('Origin')
-        if origin:
-            self.send_header('Access-Control-Allow-Origin', origin)
-        self.send_header('Vary', 'Origin')
-        self.end_headers()
-        self.wfile.write(json.dumps(payload).encode('utf-8'))
+def origin_allowed(request):
+    origin = request.headers.get('origin')
+    return not origin or origin in ALLOWED_ORIGINS
 
-    def do_OPTIONS(self):
-        if not self.origin_allowed():
-            self.send_json(403, {'error': 'Forbidden'})
-            return
-        self.send_response(204)
-        origin = self.headers.get('Origin')
-        if origin:
-            self.send_header('Access-Control-Allow-Origin', origin)
-        self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
-        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
-        self.send_header('Vary', 'Origin')
-        self.end_headers()
 
-    def do_POST(self):
-        if self.path.split('?')[0] != '/api/interpret':
-            self.send_json(404, {'error': 'Not found'})
-            return
-        if not self.origin_allowed():
-            self.send_json(403, {'error': 'Forbidden'})
-            return
-        if not os.environ.get('GROQ_API_KEY'):
-            self.send_json(503, {'error': 'AI backend is not configured'})
-            return
-        try:
-            length = int(self.headers.get('Content-Length', '0'))
-            if length <= 0:
-                self.send_json(400, {'error': 'Invalid request'})
-                return
-            if length > 4096:
-                self.send_json(413, {'error': 'Request too large'})
-                return
-            data = json.loads(self.rfile.read(length).decode('utf-8'))
-            prompt = data.get('prompt')
-            context = data.get('context')
-            if (
-                not isinstance(prompt, str)
-                or not prompt.strip()
-                or len(prompt) > 500
-                or not isinstance(context, dict)
-                or not is_number(context.get('width'))
-                or not is_number(context.get('height'))
-            ):
-                self.send_json(400, {'error': 'Invalid request'})
-                return
-            self.send_json(200, call_groq(prompt.strip(), context))
-        except Exception:
-            self.send_json(502, {'error': 'AI interpretation failed'})
+@app.post('/api/interpret')
+async def interpret(request: Request):
+    if not origin_allowed(request):
+        return JSONResponse({'error': 'Forbidden'}, status_code=403)
+    if not os.environ.get('GROQ_API_KEY'):
+        return JSONResponse({'error': 'AI backend is not configured'}, status_code=503)
+
+    length = int(request.headers.get('content-length', '0'))
+    if length <= 0:
+        return JSONResponse({'error': 'Invalid request'}, status_code=400)
+    if length > 4096:
+        return JSONResponse({'error': 'Request too large'}, status_code=413)
+
+    try:
+        data = await request.json()
+    except Exception:
+        return JSONResponse({'error': 'Invalid request'}, status_code=400)
+
+    if not isinstance(data, dict):
+        return JSONResponse({'error': 'Invalid request'}, status_code=400)
+    prompt = data.get('prompt')
+    context = data.get('context')
+    if (
+        not isinstance(prompt, str)
+        or not prompt.strip()
+        or len(prompt) > 500
+        or not isinstance(context, dict)
+        or not is_number(context.get('width'))
+        or not is_number(context.get('height'))
+    ):
+        return JSONResponse({'error': 'Invalid request'}, status_code=400)
+
+    try:
+        result = await run_in_threadpool(call_groq, prompt.strip(), context)
+        return JSONResponse(result)
+    except Exception:
+        return JSONResponse({'error': 'AI interpretation failed'}, status_code=502)
