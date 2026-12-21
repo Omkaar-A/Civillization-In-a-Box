@@ -38,6 +38,7 @@ interface InhabitantMeshProps {
 
 const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOpen, leader, sampleHeight }: InhabitantMeshProps) {
   const group = useRef<THREE.Group>(null!);
+  const effect = useRef<THREE.Group>(null!);
   const color = host.world.inhabitants[id]?.color ?? ([1, 1, 1] as [number, number, number]);
   const materialColor = useMemo(() => new THREE.Color(color[0], color[1], color[2]), [color]);
 
@@ -62,6 +63,24 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOp
     g.position.y += workBob;
     g.scale.set(childScale, inh.action === 'sleeping' ? childScale * 0.55 : childScale, childScale);
     g.visible = !mindOpen;
+    if (inh.action === 'acting') {
+      g.rotation.y = Math.sin(state.clock.elapsedTime * 8 + id) * 0.45;
+      g.position.y += Math.abs(Math.sin(state.clock.elapsedTime * 8 + id)) * 0.08;
+    } else {
+      g.rotation.y = 0;
+    }
+    const farting = inh.action === 'acting' && (inh.actionText.includes('fart') || inh.actionText.includes('toot'));
+    if (effect.current) {
+      effect.current.visible = farting;
+      if (farting) {
+        effect.current.children.forEach((child, index) => {
+          const t = (state.clock.elapsedTime * 2 + index / 3) % 1;
+          child.position.set((index - 1) * 0.08, 0.15 + t * 0.2, -0.25 - t * 0.25);
+          child.scale.setScalar(0.5 + t);
+          ((child as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - t);
+        });
+      }
+    }
   });
 
   return (
@@ -106,6 +125,14 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOp
           <meshBasicMaterial color="#7cc4ff" side={THREE.DoubleSide} />
         </mesh>
       )}
+      <group ref={effect} visible={false}>
+        {[0, 1, 2].map((index) => (
+          <mesh key={index}>
+            <sphereGeometry args={[0.08, 8, 8]} />
+            <meshBasicMaterial color="#9ccc65" transparent opacity={0.4} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 });

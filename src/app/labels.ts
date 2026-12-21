@@ -13,6 +13,7 @@ export const ACTION_LABELS: Record<InhabitantAction, string> = {
   thinking: 'Thinking',
   seekingStudy: 'Going to school',
   studying: 'Studying',
+  acting: 'Acting',
 };
 
 export const OCCUPATION_LABELS: Record<Occupation, string> = {
@@ -36,4 +37,9 @@ export function colorCss(color: [number, number, number]): string {
 
 export function needsAverage(inh: Inhabitant): number {
   return Math.round((inh.needs.food + inh.needs.water + inh.needs.rest) / 3);
+}
+
+export function actionLabel(inh: Inhabitant): string {
+  if (inh.action === 'acting' && inh.actionText) return `Doing: ${inh.actionText}`;
+  return ACTION_LABELS[inh.action];
 }

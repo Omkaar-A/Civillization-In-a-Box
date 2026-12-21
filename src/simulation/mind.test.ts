@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ACTING_TICKS } from './constants';
 import { createWorld, stepWorld } from './engine';
 import { SimHost } from '../app/SimHost';
 import { applyThought, beginThought, setManualDirection, stopManual, updateManualControl } from './mind';
@@ -51,6 +52,17 @@ describe('mind and body control', () => {
 
     stopManual(inhabitant);
     expect(inhabitant.manualMove).toBeNull();
+    expect(inhabitant.action).toBe('idle');
+  });
+
+  it('performs custom single-word actions', () => {
+    const state = createWorld(15, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    beginThought(inhabitant, 'fart');
+    for (let i = 0; i < 4; i++) stepWorld(state);
+    expect(inhabitant.action).toBe('acting');
+    expect(inhabitant.actionText).toBe('fart');
+    for (let i = 0; i < ACTING_TICKS; i++) stepWorld(state);
     expect(inhabitant.action).toBe('idle');
   });
 

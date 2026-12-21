@@ -1,11 +1,19 @@
 import { MANUAL_NUDGE_TICKS, TICK_MS, TICKS_PER_DAY } from '../simulation/constants';
 import { createWorld, stepWorld } from '../simulation/engine';
 import { answerDialogue as answerDialogueInWorld } from '../simulation/dialogue';
-import { beginThought, releaseControl as releaseInhabitantControl, setManualDirection, stopManual } from '../simulation/mind';
+import {
+  applyAIInterpretation,
+  applyThought,
+  beginThought,
+  releaseControl as releaseInhabitantControl,
+  setManualDirection,
+  stopManual,
+} from '../simulation/mind';
 import { deleteSave, loadGame, renameSave, saveGame } from '../simulation/save';
 import { setSettlementPriority } from '../simulation/settlement';
 import { discoverTechnology } from '../simulation/technology';
 import type { SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
+import { interpretWithAI } from './ai';
 
 export type Speed = 0 | 1 | 2 | 4;
 
@@ -24,6 +32,7 @@ export class SimHost {
   worldVersion = 0;
   private acc = 0;
   private listeners = new Set<() => void>();
+  private thoughtRequest = 0;
 
   constructor(world: WorldState) {
     this.world = world;
@@ -86,10 +95,31 @@ export class SimHost {
     this.viewPitch = Math.max(-1.2, Math.min(1.2, this.viewPitch - dy * 0.005));
   }
 
-  submitThought(prompt: string): void {
+  async submitThought(prompt: string): Promise<void> {
     if (this.selectedId === null) return;
-    const inhabitant = this.world.inhabitants[this.selectedId];
-    if (inhabitant?.alive) beginThought(inhabitant, prompt);
+    const world = this.world;
+    const inhabitant = world.inhabitants[this.selectedId];
+    if (!inhabitant?.alive) return;
+    const request = ++this.thoughtRequest;
+    const previousAction = inhabitant.action;
+    beginThought(inhabitant, prompt);
+    inhabitant.thoughtTimer = -1;
+    this.emit();
+    const settlement = world.settlements.find((item) => item.id === inhabitant.settlementId);
+    const interpretation = await interpretWithAI(prompt, {
+      needs: inhabitant.needs,
+      occupation: inhabitant.occupation,
+      action: previousAction,
+      x: inhabitant.x,
+      z: inhabitant.z,
+      width: world.width,
+      height: world.height,
+      settlement: settlement?.name ?? null,
+    });
+    if (request !== this.thoughtRequest || this.world !== world || !inhabitant.alive) return;
+    inhabitant.thoughtTimer = 0;
+    if (interpretation) applyAIInterpretation(world, inhabitant, interpretation);
+    else applyThought(world, inhabitant);
     this.emit();
   }
 

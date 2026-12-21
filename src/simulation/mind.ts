@@ -1,6 +1,6 @@
-import { MANUAL_WALK_TICKS, THINK_TICKS } from './constants';
+import { ACTING_TICKS, MANUAL_WALK_TICKS, THINK_TICKS } from './constants';
 import { isWalkable } from './pathfinding';
-import type { Inhabitant, WorldState } from './types';
+import type { AIInterpretation, Inhabitant, WorldState } from './types';
 
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
@@ -50,6 +50,17 @@ export function setManualDirection(
   inhabitant.manualTimer = timer;
   inhabitant.path = null;
   inhabitant.action = 'wandering';
+}
+
+function startActing(inhabitant: Inhabitant, actionText: string): void {
+  inhabitant.action = 'acting';
+  inhabitant.actionText = actionText;
+  inhabitant.actionTimer = ACTING_TICKS;
+  inhabitant.lastThought = `I will ${actionText}.`;
+  inhabitant.path = null;
+  inhabitant.manualMove = null;
+  inhabitant.manualTarget = null;
+  inhabitant.manualTimer = 0;
 }
 
 export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
@@ -115,10 +126,92 @@ export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
     inhabitant.lastThought = 'I will wander and explore.';
     return;
   }
+  if (/\b(fart|toot)\b/.test(text)) {
+    startActing(inhabitant, 'fart');
+    return;
+  }
+  if (text.startsWith('do ')) {
+    startActing(inhabitant, text.slice(3).trim());
+    return;
+  }
+  if (/^[a-z]+$/.test(text) && !['hello', 'hi', 'yes', 'no'].includes(text)) {
+    startActing(inhabitant, text);
+    return;
+  }
   releaseControl(inhabitant);
   inhabitant.action = 'idle';
   inhabitant.actionTimer = 4;
   inhabitant.lastThought = 'I will observe my surroundings.';
+}
+
+export function applyAIInterpretation(
+  state: WorldState,
+  inhabitant: Inhabitant,
+  interpretation: AIInterpretation,
+): void {
+  inhabitant.thoughtTimer = 0;
+  switch (interpretation.action) {
+    case 'eat':
+      releaseControl(inhabitant);
+      inhabitant.action = 'seekingFood';
+      inhabitant.lastThought = 'I will find food.';
+      return;
+    case 'drink':
+      releaseControl(inhabitant);
+      inhabitant.action = 'seekingWater';
+      inhabitant.lastThought = 'I will find water.';
+      return;
+    case 'sleep':
+      releaseControl(inhabitant);
+      inhabitant.action = 'sleeping';
+      inhabitant.lastThought = 'I will sleep.';
+      return;
+    case 'work':
+      releaseControl(inhabitant);
+      inhabitant.action = 'seekingWork';
+      inhabitant.lastThought = 'I will go to work.';
+      return;
+    case 'wander':
+      releaseControl(inhabitant);
+      inhabitant.action = 'wandering';
+      inhabitant.lastThought = 'I will wander and explore.';
+      return;
+    case 'stop':
+      stopManual(inhabitant);
+      inhabitant.lastThought = 'Stopped.';
+      return;
+    case 'move': {
+      const target = interpretation.target;
+      if (!target) {
+        releaseControl(inhabitant);
+        inhabitant.action = 'idle';
+        inhabitant.lastThought = 'I will observe my surroundings.';
+        return;
+      }
+      const x = clamp(target.x, 0, state.width);
+      const z = clamp(target.z, 0, state.height);
+      inhabitant.playerControlled = true;
+      inhabitant.manualTarget = { x, z };
+      inhabitant.manualMove = null;
+      inhabitant.manualTimer = 0;
+      inhabitant.path = null;
+      inhabitant.action = 'wandering';
+      inhabitant.lastThought = `Moving to ${x}, ${z}.`;
+      return;
+    }
+    case 'act': {
+      const text = interpretation.actionText?.trim();
+      if (text) {
+        startActing(inhabitant, text);
+      } else {
+        releaseControl(inhabitant);
+        inhabitant.action = 'idle';
+        inhabitant.actionTimer = 4;
+        inhabitant.lastThought = 'I will observe my surroundings.';
+      }
+      return;
+    }
+  }
 }
 
 export function updateManualControl(state: WorldState, inhabitant: Inhabitant): void {

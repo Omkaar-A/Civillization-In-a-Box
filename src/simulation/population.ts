@@ -100,6 +100,7 @@ export function createInhabitant(
     partnerId: null,
     education: child ? 0 : 10 + nextFloat(state) * 20,
     facing: 0,
+    actionText: '',
   };
 }
 
@@ -425,9 +426,14 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     return;
   }
 
+  if (inh.thoughtTimer < 0) return;
   if (inh.thoughtTimer > 0) {
     inh.thoughtTimer -= 1;
     if (inh.thoughtTimer === 0) applyThought(state, inh);
+    return;
+  }
+  if (inh.action === 'acting') {
+    if (--inh.actionTimer <= 0) inh.action = inh.playerControlled ? 'idle' : 'wandering';
     return;
   }
   if (
