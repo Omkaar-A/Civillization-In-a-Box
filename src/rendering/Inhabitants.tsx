@@ -1,0 +1,77 @@
+import { useFrame } from '@react-three/fiber';
+import { memo, useMemo, useRef } from 'react';
+import * as THREE from 'three';
+import type { SimHost } from '../app/SimHost';
+import { useHostVersion } from '../app/hooks';
+import { makeHeightSampler } from './terrainGeometry';
+
+export function Inhabitants({ host }: { host: SimHost }) {
+  useHostVersion(host);
+  const sampleHeight = useMemo(() => makeHeightSampler(host.world), [host.world]);
+  const alive = host.world.inhabitants.filter((i) => i.alive);
+
+  return (
+    <group>
+      {alive.map((inh) => (
+        <InhabitantMesh
+          key={inh.id}
+          host={host}
+          id={inh.id}
+          selected={host.selectedId === inh.id}
+          sampleHeight={sampleHeight}
+        />
+      ))}
+    </group>
+  );
+}
+
+interface InhabitantMeshProps {
+  host: SimHost;
+  id: number;
+  selected: boolean;
+  sampleHeight: (x: number, z: number) => number;
+}
+
+const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, sampleHeight }: InhabitantMeshProps) {
+  const group = useRef<THREE.Group>(null!);
+  const color = host.world.inhabitants[id]?.color ?? ([1, 1, 1] as [number, number, number]);
+  const materialColor = useMemo(() => new THREE.Color(color[0], color[1], color[2]), [color]);
+
+  useFrame((state) => {
+    const inh = host.world.inhabitants[id];
+    const g = group.current;
+    if (!inh || !g) return;
+    const a = host.alpha;
+    const x = inh.prevX + (inh.x - inh.prevX) * a;
+    const z = inh.prevZ + (inh.z - inh.prevZ) * a;
+    const moving = inh.action === 'wandering' || inh.action === 'seekingFood' || inh.action === 'seekingWater';
+    const bob = moving ? Math.abs(Math.sin(state.clock.elapsedTime * 7 + id * 2)) * 0.07 : 0;
+    g.position.set(x, sampleHeight(x, z) + bob, z);
+  });
+
+  return (
+    <group ref={group}>
+      <mesh
+        castShadow
+        position={[0, 0.35, 0]}
+        onClick={(e) => {
+          e.stopPropagation();
+          host.select(id);
+        }}
+      >
+        <capsuleGeometry args={[0.16, 0.35, 4, 8]} />
+        <meshStandardMaterial color={materialColor} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.85, 0]} castShadow>
+        <sphereGeometry args={[0.13, 12, 12]} />
+        <meshStandardMaterial color="#e8c39e" roughness={0.7} />
+      </mesh>
+      {selected && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+          <ringGeometry args={[0.28, 0.38, 24]} />
+          <meshBasicMaterial color="#7cc4ff" side={THREE.DoubleSide} />
+        </mesh>
+      )}
+    </group>
+  );
+});

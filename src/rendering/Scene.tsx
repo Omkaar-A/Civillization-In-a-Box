@@ -1,0 +1,39 @@
+import { OrbitControls } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
+import type { SimHost } from '../app/SimHost';
+import { useWorldVersion } from '../app/hooks';
+import { DayNightLights } from './DayNightLights';
+import { GlassBox } from './GlassBox';
+import { Inhabitants } from './Inhabitants';
+import { SimRunner } from './SimRunner';
+import { TerrainMesh } from './TerrainMesh';
+import { Water } from './Water';
+
+export function Scene({ host }: { host: SimHost }) {
+  useWorldVersion(host);
+  const { width, height } = host.world;
+
+  return (
+    <Canvas shadows camera={{ position: [width * 0.9, height * 1.1, width * 1.1], fov: 42 }}>
+      <color attach="background" args={['#0b1020']} />
+      <DayNightLights host={host} />
+      <SimRunner host={host} />
+      <TerrainMesh host={host} />
+      <Water host={host} />
+      <GlassBox width={width} height={height} />
+      <Inhabitants host={host} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[width / 2, -0.92, height / 2]} receiveShadow>
+        <planeGeometry args={[300, 300]} />
+        <meshStandardMaterial color="#14171d" roughness={1} />
+      </mesh>
+      <OrbitControls
+        makeDefault
+        target={[width / 2, 1.5, height / 2]}
+        minDistance={8}
+        maxDistance={120}
+        maxPolarAngle={Math.PI / 2 - 0.04}
+        enableDamping
+      />
+    </Canvas>
+  );
+}

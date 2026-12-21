@@ -1,0 +1,20 @@
+import { useState } from 'react';
+import { randomSeed, SimHost } from './app/SimHost';
+import { createWorld } from './simulation/engine';
+import { Scene } from './rendering/Scene';
+import { SaveBar } from './ui/SaveBar';
+import { SidePanel } from './ui/SidePanel';
+import { TopBar } from './ui/TopBar';
+
+export default function App() {
+  const [host] = useState(() => new SimHost(createWorld(randomSeed())));
+
+  return (
+    <div className="app">
+      <Scene host={host} />
+      <TopBar host={host} />
+      <SidePanel host={host} />
+      <SaveBar host={host} />
+    </div>
+  );
+}
