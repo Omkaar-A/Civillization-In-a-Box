@@ -98,6 +98,7 @@ export function createInhabitant(
     manualTimer: 0,
     relationships: [],
     partnerId: null,
+    marriageCount: 0,
     education: child ? 0 : 10 + nextFloat(state) * 20,
     facing: 0,
     actionText: '',

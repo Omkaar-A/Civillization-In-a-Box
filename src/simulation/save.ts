@@ -113,6 +113,7 @@ export function normalizeWorld(state: WorldState): WorldState {
     inhabitant.manualTimer ??= 0;
     inhabitant.relationships ??= [];
     inhabitant.partnerId ??= null;
+    inhabitant.marriageCount ??= inhabitant.partnerId === null ? 0 : 1;
     inhabitant.education ??= inhabitant.ageYears < MATURITY_AGE ? 0 : 20;
     inhabitant.facing ??= 0;
     inhabitant.actionText ??= '';

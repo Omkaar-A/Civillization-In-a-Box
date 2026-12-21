@@ -55,16 +55,21 @@ export function areRelated(state: WorldState, first: Inhabitant, second: Inhabit
   return second.parents.some((parentId) => firstParents.has(parentId));
 }
 
+function meetsMarriageAge(inhabitant: Inhabitant): boolean {
+  return (
+    inhabitant.ageYears >= MARRIAGE_MIN_AGE &&
+    (inhabitant.ageYears < MARRIAGE_MAX_AGE || inhabitant.marriageCount > 0)
+  );
+}
+
 export function isMarriageEligible(state: WorldState, first: Inhabitant, second: Inhabitant): boolean {
   return (
     first.alive &&
     second.alive &&
     first.id !== second.id &&
     first.gender !== second.gender &&
-    first.ageYears >= MARRIAGE_MIN_AGE &&
-    first.ageYears < MARRIAGE_MAX_AGE &&
-    second.ageYears >= MARRIAGE_MIN_AGE &&
-    second.ageYears < MARRIAGE_MAX_AGE &&
+    meetsMarriageAge(first) &&
+    meetsMarriageAge(second) &&
     !areRelated(state, first, second)
   );
 }
@@ -77,6 +82,8 @@ export function marry(state: WorldState, first: Inhabitant, second: Inhabitant):
   if (!canMarry(state, first, second)) return false;
   first.partnerId = second.id;
   second.partnerId = first.id;
+  first.marriageCount += 1;
+  second.marriageCount += 1;
   adjustAffinity(first, second, 10);
   const settlement = state.settlements.find((item) => item.id === first.settlementId);
   recordEvent(
@@ -153,6 +160,7 @@ function updateRelationships(state: WorldState, settlement: Settlement): void {
     if (shouldDivorce(state, inhabitant, partner)) {
       inhabitant.partnerId = null;
       partner.partnerId = null;
+      adjustAffinity(inhabitant, partner, -100);
       recordEvent(
         state,
         'divorce',

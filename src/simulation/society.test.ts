@@ -51,6 +51,23 @@ describe('phase 3 society systems', () => {
     expect(second.partnerId).toBe(first.id);
   });
 
+  it('allows previously married adults to remarry after 30', () => {
+    const state = createWorld(29, 16, 16, 2);
+    const [first, second] = state.inhabitants;
+    first.gender = 'female';
+    second.gender = 'male';
+    first.ageYears = 35;
+    second.ageYears = 40;
+    first.marriageCount = 1;
+    second.marriageCount = 1;
+
+    expect(marry(state, first, second)).toBe(true);
+    expect(first.partnerId).toBe(second.id);
+    expect(second.partnerId).toBe(first.id);
+    expect(first.marriageCount).toBe(2);
+    expect(second.marriageCount).toBe(2);
+  });
+
   it('prevents same-gender, related, and age-30 marriages', () => {
     const state = createWorld(25, 16, 16, 3);
     const [first, second, third] = state.inhabitants;
@@ -95,6 +112,8 @@ describe('phase 3 society systems', () => {
     second.ageYears = 85;
     first.partnerId = second.id;
     second.partnerId = first.id;
+    first.marriageCount = 1;
+    second.marriageCount = 1;
     first.health = 100;
     second.health = 100;
     first.needs = { food: 100, water: 100, rest: 100 };

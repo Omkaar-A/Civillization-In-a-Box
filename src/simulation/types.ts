@@ -201,6 +201,7 @@ export interface Inhabitant {
   manualTimer: number;
   relationships: Relationship[];
   partnerId: number | null;
+  marriageCount: number;
   education: number;
   facing: number;
   actionText: string;
