@@ -182,6 +182,10 @@ export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
     startActing(inhabitant, text);
     return;
   }
+  if (text && !['hello', 'hi', 'yes', 'no'].includes(text)) {
+    startActing(inhabitant, text.slice(0, 80));
+    return;
+  }
   releaseControl(inhabitant);
   inhabitant.action = 'idle';
   inhabitant.actionTimer = 4;

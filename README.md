@@ -66,7 +66,7 @@ src/
 
 ### Determinism
 
-The simulation advances in fixed ticks. All randomness comes from a seeded PRNG whose state is part of the save file, so the same seed plus the same sequence of ticks produces the same world. Rendering is a pure function of simulation state and never feeds back into it. Typed thoughts are interpreted by a deterministic in-game command parser, not an external AI service.
+The simulation advances in fixed ticks. All randomness comes from a seeded PRNG whose state is part of the save file, so the same seed plus the same sequence of ticks produces the same world. Rendering is a pure function of simulation state and never feeds back into it. When no AI endpoint is configured, typed thoughts are interpreted by a deterministic in-game command parser; configuring an endpoint makes Enter Mind use AI for prompts.
 
 ### Time
 
@@ -86,7 +86,7 @@ npm run build    # typecheck and production build
 
 ## AI interpretation (Vercel + Groq)
 
-By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for custom prompts:
+By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for every prompt:
 
 1. Get a Groq API key from [GroqCloud API Keys](https://console.groq.com/keys). Don’t paste it in chat or commit it.
 2. Deploy the Python backend to Vercel:

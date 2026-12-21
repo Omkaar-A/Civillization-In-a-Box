@@ -62,12 +62,12 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOp
     const workBob = working ? Math.sin(state.clock.elapsedTime * 5 + id) * 0.02 : 0;
     g.position.y += workBob;
     g.scale.set(childScale, inh.action === 'sleeping' ? childScale * 0.55 : childScale, childScale);
-    g.visible = !mindOpen;
+    g.visible = !mindOpen || host.cameraMode !== 'first';
     if (inh.action === 'acting') {
-      g.rotation.y = Math.sin(state.clock.elapsedTime * 8 + id) * 0.45;
+      g.rotation.y = inh.facing + Math.sin(state.clock.elapsedTime * 8 + id) * 0.45;
       g.position.y += Math.abs(Math.sin(state.clock.elapsedTime * 8 + id)) * 0.08;
     } else {
-      g.rotation.y = 0;
+      g.rotation.y = inh.facing;
     }
     const farting = inh.action === 'acting' && (inh.actionText.includes('fart') || inh.actionText.includes('toot'));
     if (effect.current) {
@@ -106,6 +106,13 @@ const InhabitantMesh = memo(function InhabitantMesh({ host, id, selected, mindOp
       >
         <sphereGeometry args={[0.13, 12, 12]} />
         <meshStandardMaterial color="#e8c39e" roughness={0.7} />
+      </mesh>
+      <mesh
+        position={[0, 0.85, 0.13]}
+        castShadow
+      >
+        <sphereGeometry args={[0.035, 8, 8]} />
+        <meshStandardMaterial color="#b98b6a" roughness={0.7} />
       </mesh>
       {mindOpen && (
         <mesh position={[0, 1.06, 0]}>

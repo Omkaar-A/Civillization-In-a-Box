@@ -70,31 +70,32 @@ export function CameraRig({ host }: { host: SimHost }) {
       const z = inhabitant.prevZ + (inhabitant.z - inhabitant.prevZ) * alpha;
       const scale = inhabitant.ageYears < 16 ? 0.65 : 1;
       const ground = sampleHeight(x, z);
+      const viewYaw = host.cameraMode === 'first' ? host.viewYaw : inhabitant.facing;
 
       if (host.cameraMode === 'first') {
         camera.position.set(x, ground + 0.85 * scale, z);
         const cosPitch = Math.cos(host.viewPitch);
         lookTarget.set(
-          camera.position.x + Math.sin(host.viewYaw) * cosPitch,
+          camera.position.x + Math.sin(viewYaw) * cosPitch,
           camera.position.y + Math.sin(host.viewPitch),
-          camera.position.z + Math.cos(host.viewYaw) * cosPitch,
+          camera.position.z + Math.cos(viewYaw) * cosPitch,
         );
       } else if (host.cameraMode === 'back') {
         camera.position.set(
-          x - Math.sin(host.viewYaw) * 3,
+          x - Math.sin(viewYaw) * 3,
           ground + 1.8 * scale,
-          z - Math.cos(host.viewYaw) * 3,
+          z - Math.cos(viewYaw) * 3,
         );
         lookTarget.set(
-          x + Math.sin(host.viewYaw) * 1.5,
+          x + Math.sin(viewYaw) * 1.5,
           ground + 1.0 * scale,
-          z + Math.cos(host.viewYaw) * 1.5,
+          z + Math.cos(viewYaw) * 1.5,
         );
       } else {
         camera.position.set(
-          x + Math.sin(host.viewYaw) * 2,
+          x + Math.sin(viewYaw) * 2,
           ground + 1.8 * scale,
-          z + Math.cos(host.viewYaw) * 2,
+          z + Math.cos(viewYaw) * 2,
         );
         lookTarget.set(x, ground + 1.0 * scale, z);
       }
