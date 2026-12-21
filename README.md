@@ -98,4 +98,6 @@ The backend validates AI output, rate-limits requests, and only allows configure
 
 ## GitHub Pages
 
-The repository includes a GitHub Actions workflow that builds and deploys the game to GitHub Pages on every push to `main`. In repository settings, set **Pages → Source → GitHub Actions**.
+The repository includes a GitHub Actions workflow that builds and deploys the game to GitHub Pages on every push to `main`. In repository settings, set **Pages → Source → GitHub Actions**. Do not switch to a branch deployment.
+
+To enable AI interpretation on the deployed site, add a repository Actions variable named `VITE_AI_ENDPOINT` containing your hosted backend’s `/api/interpret` URL. The workflow passes it to the Vite build. Without that variable, the game uses the deterministic parser.
