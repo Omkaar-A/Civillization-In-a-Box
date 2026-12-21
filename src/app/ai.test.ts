@@ -20,6 +20,11 @@ afterEach(() => {
 });
 
 describe('AI interpretation', () => {
+  it('uses the fallback when no AI endpoint is configured', async () => {
+    vi.stubEnv('VITE_AI_ENDPOINT', '');
+    await expect(interpretWithAI('eat', context)).resolves.toBeNull();
+  });
+
   it('accepts a valid custom action from the backend', async () => {
     vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
     const fetchMock = vi.fn(async () => ({

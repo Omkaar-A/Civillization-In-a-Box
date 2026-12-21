@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
+import { PerspectiveButtons } from './PerspectiveButtons';
 
 export function MindOverlay({ host }: { host: SimHost }) {
   useHostVersion(host);
@@ -8,11 +9,18 @@ export function MindOverlay({ host }: { host: SimHost }) {
   const inhabitant = host.selectedId === null ? null : host.world.inhabitants[host.selectedId];
   if (!inhabitant) return null;
   const messages = host.world.chat.slice(-8);
+  const activeDialogue = host.world.activeDialogue;
+  const dialogue =
+    activeDialogue && activeDialogue.playerId === inhabitant.id && !activeDialogue.answer
+      ? activeDialogue
+      : null;
+  const npc = dialogue ? host.world.inhabitants[dialogue.npcId] : null;
 
   return (
     <div className="mind-overlay">
       <div className="mind-top">
         <strong>{inhabitant.name}</strong>
+        <PerspectiveButtons host={host} />
         <button className="close" onClick={() => host.closeMind()} aria-label="Exit mind">
           ✕
         </button>
@@ -28,24 +36,35 @@ export function MindOverlay({ host }: { host: SimHost }) {
           ))
         )}
       </div>
+      {dialogue && (
+        <div className="mind-suggestions">
+          {['Yes', 'No', 'I need help'].map((text) => (
+            <button type="button" key={text} onClick={() => host.answerDialogue(text)}>
+              {text}
+            </button>
+          ))}
+        </div>
+      )}
       <form
-        className="mind-action-form"
+        className={`mind-action-form${dialogue ? ' question-active' : ''}`}
         onSubmit={(event) => {
           event.preventDefault();
-          if (!prompt.trim() || !inhabitant.alive) return;
-          host.submitThought(prompt.trim());
+          const text = prompt.trim();
+          if (!text || !inhabitant.alive) return;
+          if (dialogue) host.answerDialogue(text);
+          else host.submitThought(text);
           setPrompt('');
         }}
       >
         <input
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder="Do an action…"
-          aria-label="Do an action"
+          placeholder={dialogue ? `Answer ${npc?.name ?? 'them'}…` : 'Do an action…'}
+          aria-label={dialogue ? 'Answer question' : 'Do an action'}
           disabled={!inhabitant.alive}
         />
         <button type="submit" disabled={!inhabitant.alive || !prompt.trim()}>
-          Do action
+          {dialogue ? 'Answer' : 'Do action'}
         </button>
       </form>
     </div>
