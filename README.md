@@ -29,7 +29,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Instanced vegetation, detailed buildings, leader markers, child scaling, and action animations
 - Historical trend graphs for population, satisfaction, environment, and stored food
 - Automatic daily saves, named saves, renaming, and migration for older save files
-- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D
+- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
 - Type a thought such as `eat`, `work`, `sleep`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
@@ -76,6 +76,28 @@ npm run smoke    # run a 60-day headless civilization simulation
 npm run build    # typecheck and production build
 ```
 
+## AI interpretation (optional backend)
+
+By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for custom prompts, host `server/ai.js` on your own infrastructure and set `VITE_AI_ENDPOINT` to its `/api/interpret` URL when building the game.
+
+Backend environment variables:
+
+- `MISTRAL_API_KEY` — required, server-side only; never commit it
+- `MISTRAL_MODEL` — optional, defaults to `mistral-5-0-nano`
+- `ALLOWED_ORIGINS` — comma-separated allowed browser origins, including your GitHub Pages origin
+- `HOST` and `PORT` — optional, default to `127.0.0.1:8787`
+
+Local example:
+
+```bash
+MISTRAL_API_KEY=your_key npm run ai-server
+VITE_AI_ENDPOINT=http://127.0.0.1:8787/api/interpret npm run dev
+```
+
+The backend validates AI output, rate-limits requests, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
+
 ## GitHub Pages
 
-The repository includes a GitHub Actions workflow that builds and deploys the game to GitHub Pages on every push to `main`. In repository settings, set **Pages → Source → GitHub Actions**.
+The repository includes a GitHub Actions workflow that builds and deploys the game to GitHub Pages on every push to `main`. In repository settings, set **Pages → Source → GitHub Actions**. Do not switch to a branch deployment.
+
+To enable AI interpretation on the deployed site, add a repository Actions variable named `VITE_AI_ENDPOINT` containing your hosted backend’s `/api/interpret` URL. The workflow passes it to the Vite build. Without that variable, the game uses the deterministic parser.

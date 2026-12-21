@@ -1,6 +1,6 @@
 import type { SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
-import { ACTION_LABELS, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
+import { actionLabel, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
 import { BrainPanel } from './BrainPanel';
 import { HistoryChart } from './HistoryChart';
 import { housingCapacity, settlementMembers } from '../simulation/settlement';
@@ -47,7 +47,7 @@ function SelectedDetail({
       <div className="detail-header">
         <span className="dot" style={{ background: colorCss(inh.color) }} />
         <strong>{inh.name}</strong>
-        <span className="detail-action">{inh.alive ? ACTION_LABELS[inh.action] : 'Deceased'}</span>
+        <span className="detail-action">{inh.alive ? actionLabel(inh) : 'Deceased'}</span>
         <button className="close" onClick={onClose}>✕</button>
       </div>
       {inh.alive ? (
@@ -214,7 +214,7 @@ export function SidePanel({ host }: { host: SimHost }) {
             <div className="inhabitant-row">
               <span className="dot" style={{ background: colorCss(inh.color) }} />
               <span className="name">{inh.name}</span>
-              <span className="action">{OCCUPATION_LABELS[inh.occupation]} · {ACTION_LABELS[inh.action]}</span>
+              <span className="action">{OCCUPATION_LABELS[inh.occupation]} · {actionLabel(inh)}</span>
               <span className="satisfaction">{needsAverage(inh)}%</span>
             </div>
             <NeedsMini needs={inh.needs} />

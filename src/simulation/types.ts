@@ -116,6 +116,14 @@ export interface DialogueState {
   npcResponse?: string;
 }
 
+export type AIAction = 'eat' | 'drink' | 'sleep' | 'work' | 'wander' | 'stop' | 'move' | 'act';
+
+export interface AIInterpretation {
+  action: AIAction;
+  actionText?: string;
+  target?: { x: number; z: number };
+}
+
 export type InhabitantAction =
   | 'idle'
   | 'wandering'
@@ -128,7 +136,8 @@ export type InhabitantAction =
   | 'working'
   | 'thinking'
   | 'seekingStudy'
-  | 'studying';
+  | 'studying'
+  | 'acting';
 
 export interface Personality {
   sociability: number;
@@ -172,6 +181,8 @@ export interface Inhabitant {
   relationships: Relationship[];
   partnerId: number | null;
   education: number;
+  facing: number;
+  actionText: string;
 }
 
 export interface WorldStats {

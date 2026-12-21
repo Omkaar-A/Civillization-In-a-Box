@@ -97,12 +97,18 @@ export function normalizeWorld(state: WorldState): WorldState {
     inhabitant.thought ??= '';
     inhabitant.lastThought ??= '';
     inhabitant.thoughtTimer ??= 0;
+    if (inhabitant.thoughtTimer < 0) inhabitant.thoughtTimer = 0;
+    if (inhabitant.action === 'thinking' && inhabitant.thoughtTimer === 0) {
+      inhabitant.action = inhabitant.playerControlled ? 'idle' : 'wandering';
+    }
     inhabitant.manualMove ??= null;
     inhabitant.manualTarget ??= null;
     inhabitant.manualTimer ??= 0;
     inhabitant.relationships ??= [];
     inhabitant.partnerId ??= null;
     inhabitant.education ??= inhabitant.ageYears < MATURITY_AGE ? 0 : 20;
+    inhabitant.facing ??= 0;
+    inhabitant.actionText ??= '';
     inhabitant.needs ??= { food: 80, water: 80, rest: 80 };
     inhabitant.health ??= 100;
     inhabitant.alive ??= true;

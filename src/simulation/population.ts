@@ -99,6 +99,8 @@ export function createInhabitant(
     relationships: [],
     partnerId: null,
     education: child ? 0 : 10 + nextFloat(state) * 20,
+    facing: 0,
+    actionText: '',
   };
 }
 
@@ -382,6 +384,7 @@ function move(state: WorldState, inh: Inhabitant): void {
   const dz = node.z - inh.z;
   const dist = Math.hypot(dx, dz);
   const step = inh.speed;
+  if (dist > 0.001) inh.facing = Math.atan2(dx, dz);
   if (dist <= step) {
     inh.x = node.x;
     inh.z = node.z;
@@ -423,9 +426,14 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     return;
   }
 
+  if (inh.thoughtTimer < 0) return;
   if (inh.thoughtTimer > 0) {
     inh.thoughtTimer -= 1;
     if (inh.thoughtTimer === 0) applyThought(state, inh);
+    return;
+  }
+  if (inh.action === 'acting') {
+    if (--inh.actionTimer <= 0) inh.action = inh.playerControlled ? 'idle' : 'wandering';
     return;
   }
   if (

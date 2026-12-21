@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "smoke": "vite-node scripts/smoke.ts"
+    "smoke": "vite-node scripts/smoke.ts",
+    "ai-server": "node server/ai.js"
   },
   "dependencies": {
     "@react-three/drei": "9.114.3",
