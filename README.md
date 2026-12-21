@@ -76,25 +76,24 @@ npm run smoke    # run a 60-day headless civilization simulation
 npm run build    # typecheck and production build
 ```
 
-## AI interpretation (optional backend)
+## AI interpretation (Vercel + Groq)
 
-By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for custom prompts, host `server/ai.js` on your own infrastructure and set `VITE_AI_ENDPOINT` to its `/api/interpret` URL when building the game.
+By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for custom prompts:
 
-Backend environment variables:
+1. Get a Groq API key from [GroqCloud API Keys](https://console.groq.com/keys). Don’t paste it in chat or commit it.
+2. Deploy `vercel-api` to Vercel:
+   - Import the GitHub repository in Vercel and set **Root Directory** to `vercel-api`.
+   - Add environment variables:
+     - `GROQ_API_KEY` — required, server-side only
+     - `GROQ_MODEL` — optional, defaults to `llama-3.3-70b-versatile`
+     - `ALLOWED_ORIGINS` — comma-separated allowed browser origins, including `https://omkaar-a.github.io`
+   - Deploy. The function URL is `https://<project>.vercel.app/api/interpret`.
+3. In GitHub **Settings → Secrets and variables → Actions → Variables**, add `VITE_AI_ENDPOINT` with that function URL.
+4. Run **Actions → Deploy to GitHub Pages → Run workflow** again.
 
-- `MISTRAL_API_KEY` — required, server-side only; never commit it
-- `MISTRAL_MODEL` — optional, defaults to `mistral-5-0-nano`
-- `ALLOWED_ORIGINS` — comma-separated allowed browser origins, including your GitHub Pages origin
-- `HOST` and `PORT` — optional, default to `127.0.0.1:8787`
+The Python backend uses only the standard library, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
 
-Local example:
-
-```bash
-MISTRAL_API_KEY=your_key npm run ai-server
-VITE_AI_ENDPOINT=http://127.0.0.1:8787/api/interpret npm run dev
-```
-
-The backend validates AI output, rate-limits requests, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
+Run backend tests with `python3 vercel-api/test_interpret.py`.
 
 ## GitHub Pages
 
