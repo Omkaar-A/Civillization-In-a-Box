@@ -92,9 +92,9 @@ export function CameraRig({ host }: { host: SimHost }) {
         );
       } else {
         camera.position.set(
-          x + Math.sin(host.viewYaw) * 3,
+          x + Math.sin(host.viewYaw) * 2,
           ground + 1.8 * scale,
-          z + Math.cos(host.viewYaw) * 3,
+          z + Math.cos(host.viewYaw) * 2,
         );
         lookTarget.set(x, ground + 1.0 * scale, z);
       }
