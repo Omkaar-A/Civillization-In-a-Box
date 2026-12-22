@@ -1,4 +1,5 @@
 import unittest
+from io import BytesIO
 from unittest.mock import patch
 from urllib import error
 
@@ -36,6 +37,19 @@ class ValidateInterpretationTests(unittest.TestCase):
             with self.assertRaises(GroqError) as raised:
                 call_groq('fart', self.context)
         self.assertEqual(str(raised.exception), 'Groq returned HTTP 401')
+
+    def test_includes_groq_error_detail(self):
+        with patch.dict('app.os.environ', {'GROQ_API_KEY': 'test-key'}), patch('app.request.urlopen') as urlopen:
+            urlopen.side_effect = error.HTTPError(
+                'https://api.groq.com',
+                403,
+                'Forbidden',
+                {},
+                BytesIO(b'{"error":{"message":"Invalid API key"}}'),
+            )
+            with self.assertRaises(GroqError) as raised:
+                call_groq('fart', self.context)
+        self.assertEqual(str(raised.exception), 'Groq returned HTTP 403: Invalid API key')
 
 
 if __name__ == '__main__':
