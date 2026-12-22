@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWorld } from '../simulation/engine';
 import { applyAIInterpretation } from '../simulation/mind';
-import { interpretWithAI, type AIContext } from './ai';
+import { SimHost } from './SimHost';
+import { interpretWithAI, isDeterministicPrompt, respondWithAIDialogue, type AIContext } from './ai';
 
 const context: AIContext = {
   needs: { food: 50, water: 50, rest: 50 },
@@ -60,6 +61,60 @@ describe('AI interpretation', () => {
     );
 
     await expect(interpretWithAI('fly away', context)).resolves.toBeNull();
+  });
+
+  it('uses AI for dialogue responses', async () => {
+    vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ sentiment: 'positive', response: 'Hello there!' }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(respondWithAIDialogue('How are you?', 'Yes', context)).resolves.toEqual({
+      sentiment: 'positive',
+      response: 'Hello there!',
+    });
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it('rejects invalid dialogue responses', async () => {
+    vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, json: async () => ({ sentiment: 'angry', response: 'Hello' }) })),
+    );
+
+    await expect(respondWithAIDialogue('How are you?', 'Yes', context)).resolves.toBeNull();
+  });
+
+  it('keeps deterministic commands off the AI request path', () => {
+    expect(isDeterministicPrompt('eat')).toBe(true);
+    expect(isDeterministicPrompt('go to 5,6')).toBe(true);
+    expect(isDeterministicPrompt('dance around the box')).toBe(false);
+  });
+
+  it('applies an AI dialogue response through the host', async () => {
+    vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({ sentiment: 'positive', response: 'Hello there!' }),
+      })),
+    );
+    const host = new SimHost(createWorld(53, 16, 16, 2));
+    const [player, npc] = host.world.inhabitants;
+    host.world.activeDialogue = {
+      npcId: npc.id,
+      playerId: player.id,
+      question: 'How are you?',
+      tick: 0,
+    };
+
+    await expect(host.answerDialogue('Yes')).resolves.toBe(true);
+    expect(host.world.activeDialogue?.npcResponse).toBe('Hello there!');
+    expect(host.dialoguePending).toBe(false);
   });
 
   it('applies a custom AI action to the inhabitant', () => {

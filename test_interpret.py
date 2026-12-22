@@ -1,9 +1,10 @@
+import json
 import unittest
 from io import BytesIO
 from unittest.mock import patch
 from urllib import error
 
-from app import GroqError, call_groq, validate_interpretation
+from app import GroqError, call_groq, validate_dialogue_response, validate_interpretation
 
 
 class ValidateInterpretationTests(unittest.TestCase):
@@ -28,6 +29,22 @@ class ValidateInterpretationTests(unittest.TestCase):
     def test_rejects_missing_action_text(self):
         with self.assertRaises(ValueError):
             validate_interpretation({'action': 'act'}, self.context)
+
+    def test_accepts_dialogue_response(self):
+        result = validate_dialogue_response({'sentiment': 'positive', 'response': ' Hello! '})
+        self.assertEqual(result, {'sentiment': 'positive', 'response': 'Hello!'})
+
+    def test_rejects_invalid_dialogue_sentiment(self):
+        with self.assertRaises(ValueError):
+            validate_dialogue_response({'sentiment': 'angry', 'response': 'Hello'})
+
+    def test_calls_groq_for_dialogue(self):
+        content = json.dumps({'sentiment': 'positive', 'response': 'Hello!'})
+        payload = json.dumps({'choices': [{'message': {'content': content}}]}).encode()
+        with patch.dict('app.os.environ', {'GROQ_API_KEY': 'test-key'}), patch('app.request.urlopen') as urlopen:
+            urlopen.return_value = BytesIO(payload)
+            result = call_groq('Yes', self.context, 'How are you?')
+        self.assertEqual(result, {'sentiment': 'positive', 'response': 'Hello!'})
 
     def test_http_errors_have_safe_messages(self):
         with patch.dict('app.os.environ', {'GROQ_API_KEY': 'test-key'}), patch('app.request.urlopen') as urlopen:

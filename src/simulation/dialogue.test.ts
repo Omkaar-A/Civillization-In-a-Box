@@ -37,4 +37,22 @@ describe('nearby conversations', () => {
     expect(state.chat.some((message) => message.speakerId === player.id && message.text === 'Yes, I need help')).toBe(true);
     expect(state.chat.some((message) => message.speakerId === npc.id && message.text === 'Thanks for talking with me.')).toBe(true);
   });
+
+  it('uses an AI dialogue response and sentiment', () => {
+    const state = createWorld(43, 16, 16, 2);
+    const [player, npc] = state.inhabitants;
+    state.activeDialogue = {
+      npcId: npc.id,
+      playerId: player.id,
+      question: 'How are you?',
+      tick: 0,
+    };
+
+    const initialAffinity = player.relationships.find((relationship) => relationship.id === npc.id)?.affinity ?? 0;
+    expect(
+      answerDialogue(state, 'I need space', { sentiment: 'negative', response: 'I understand.' }),
+    ).toBe(true);
+    expect(state.activeDialogue?.npcResponse).toBe('I understand.');
+    expect(player.relationships.find((relationship) => relationship.id === npc.id)?.affinity).toBeLessThan(initialAffinity);
+  });
 });

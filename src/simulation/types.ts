@@ -142,6 +142,13 @@ export interface AIInterpretation {
   target?: { x: number; z: number };
 }
 
+export type DialogueSentiment = 'positive' | 'negative' | 'neutral';
+
+export interface AIDialogueResponse {
+  sentiment: DialogueSentiment;
+  response: string;
+}
+
 export type InhabitantAction =
   | 'idle'
   | 'wandering'

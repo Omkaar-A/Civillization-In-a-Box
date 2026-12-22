@@ -15,6 +15,7 @@ export function MindOverlay({ host }: { host: SimHost }) {
       ? activeDialogue
       : null;
   const npc = dialogue ? host.world.inhabitants[dialogue.npcId] : null;
+  const pending = host.dialoguePending;
 
   return (
     <div className="mind-overlay">
@@ -44,7 +45,7 @@ export function MindOverlay({ host }: { host: SimHost }) {
       {dialogue && (
         <div className="mind-suggestions">
           {['Yes', 'No', 'I need help'].map((text) => (
-            <button type="button" key={text} onClick={() => host.answerDialogue(text)}>
+            <button type="button" key={text} disabled={pending} onClick={() => void host.answerDialogue(text)}>
               {text}
             </button>
           ))}
@@ -56,20 +57,20 @@ export function MindOverlay({ host }: { host: SimHost }) {
           event.preventDefault();
           const text = prompt.trim();
           if (!text || !inhabitant.alive) return;
-          if (dialogue) host.answerDialogue(text);
-          else host.submitThought(text);
+          if (dialogue) void host.answerDialogue(text);
+          else void host.submitThought(text);
           setPrompt('');
         }}
       >
         <input
           value={prompt}
           onChange={(event) => setPrompt(event.target.value)}
-          placeholder={dialogue ? `Answer ${npc?.name ?? 'them'}…` : 'Do an action…'}
+          placeholder={pending ? 'Thinking…' : dialogue ? `Answer ${npc?.name ?? 'them'}…` : 'Do an action…'}
           aria-label={dialogue ? 'Answer question' : 'Do an action'}
-          disabled={!inhabitant.alive}
+          disabled={!inhabitant.alive || pending}
         />
-        <button type="submit" disabled={!inhabitant.alive || !prompt.trim()}>
-          {dialogue ? 'Answer' : 'Do action'}
+        <button type="submit" disabled={!inhabitant.alive || !prompt.trim() || pending}>
+          {pending ? 'Thinking…' : dialogue ? 'Answer' : 'Do action'}
         </button>
       </form>
     </div>
