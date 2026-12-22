@@ -1,8 +1,9 @@
 import json
+import logging
 import math
 import os
 import re
-from urllib import request
+from urllib import error, request
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -10,6 +11,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 ACTIONS = {'eat', 'drink', 'sleep', 'work', 'wander', 'stop', 'move', 'act'}
+logger = logging.getLogger(__name__)
+
+
+class GroqError(RuntimeError):
+    pass
+
+
 ALLOWED_ORIGINS = set(
     origin.strip()
     for origin in os.environ.get(
@@ -81,8 +89,15 @@ def call_groq(prompt, context):
         },
         method='POST',
     )
-    with request.urlopen(api_request, timeout=20) as response:
-        data = json.loads(response.read().decode('utf-8'))
+    try:
+        with request.urlopen(api_request, timeout=20) as response:
+            data = json.loads(response.read().decode('utf-8'))
+    except error.HTTPError as exc:
+        logger.error('Groq HTTP %s: %s', exc.code, exc.reason)
+        raise GroqError(f'Groq returned HTTP {exc.code}') from exc
+    except error.URLError as exc:
+        logger.error('Groq connection failed: %s', exc.reason)
+        raise GroqError('Could not connect to Groq') from exc
     content = data['choices'][0]['message']['content']
     if not isinstance(content, str):
         raise ValueError('Invalid AI response')
@@ -139,5 +154,7 @@ async def interpret(request: Request):
     try:
         result = await run_in_threadpool(call_groq, prompt.strip(), context)
         return JSONResponse(result)
-    except Exception:
-        return JSONResponse({'error': 'AI interpretation failed'}, status_code=502)
+    except Exception as exc:
+        logger.exception('AI interpretation failed')
+        message = str(exc) if isinstance(exc, GroqError) else 'AI interpretation failed'
+        return JSONResponse({'error': message}, status_code=502)
