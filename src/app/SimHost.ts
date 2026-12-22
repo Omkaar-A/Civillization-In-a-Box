@@ -13,7 +13,7 @@ import { deleteSave, loadGame, renameSave, saveGame } from '../simulation/save';
 import { setSettlementMindset, setSettlementPriority } from '../simulation/settlement';
 import { discoverTechnology } from '../simulation/technology';
 import type { CivilizationMindset, SettlementPriority, TechnologyId, WorldState } from '../simulation/types';
-import { interpretWithAI } from './ai';
+import { interpretWithAI, isDeterministicPrompt, respondWithAIDialogue } from './ai';
 
 export type Speed = 0 | 1 | 2 | 4;
 export type CameraMode = 'third' | 'first' | 'back';
@@ -35,6 +35,8 @@ export class SimHost {
   private acc = 0;
   private listeners = new Set<() => void>();
   private thoughtRequest = 0;
+  private dialogueRequest = 0;
+  dialoguePending = false;
 
   constructor(world: WorldState) {
     this.world = world;
@@ -113,6 +115,11 @@ export class SimHost {
     const request = ++this.thoughtRequest;
     const previousAction = inhabitant.action;
     beginThought(inhabitant, prompt);
+    if (isDeterministicPrompt(prompt)) {
+      applyThought(world, inhabitant);
+      this.emit();
+      return;
+    }
     inhabitant.thoughtTimer = -1;
     this.emit();
     const settlement = world.settlements.find((item) => item.id === inhabitant.settlementId);
@@ -162,13 +169,46 @@ export class SimHost {
     this.emit();
   }
 
-  answerDialogue(response: string): boolean {
-    const answered = answerDialogueInWorld(this.world, response);
+  async answerDialogue(response: string): Promise<boolean> {
+    const world = this.world;
+    const dialogue = world.activeDialogue;
+    const text = response.trim();
+    if (!dialogue || dialogue.answer || this.dialoguePending || !text) return false;
+    const player = world.inhabitants[dialogue.playerId];
+    if (!player?.alive) return false;
+    const request = ++this.dialogueRequest;
+    this.dialoguePending = true;
+    this.emit();
+    const settlement = world.settlements.find((item) => item.id === player.settlementId);
+    const ai = await respondWithAIDialogue(dialogue.question, text, {
+      needs: player.needs,
+      occupation: player.occupation,
+      action: player.action,
+      x: player.x,
+      z: player.z,
+      width: world.width,
+      height: world.height,
+      settlement: settlement?.name ?? null,
+    });
+    if (
+      request !== this.dialogueRequest ||
+      this.world !== world ||
+      world.activeDialogue !== dialogue ||
+      dialogue.answer
+    ) {
+      if (request === this.dialogueRequest) this.dialoguePending = false;
+      this.emit();
+      return false;
+    }
+    const answered = answerDialogueInWorld(world, text, ai ?? undefined);
+    this.dialoguePending = false;
     this.emit();
     return answered;
   }
 
   closeDialogue(): void {
+    this.dialogueRequest++;
+    this.dialoguePending = false;
     this.world.activeDialogue = null;
     this.emit();
   }

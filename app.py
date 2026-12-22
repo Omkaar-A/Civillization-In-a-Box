@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 ACTIONS = {'eat', 'drink', 'sleep', 'work', 'wander', 'stop', 'move', 'act'}
+DIALOGUE_SENTIMENTS = {'positive', 'negative', 'neutral'}
 logger = logging.getLogger(__name__)
 
 
@@ -55,7 +56,16 @@ def validate_interpretation(value, context):
     return result
 
 
-def call_groq(prompt, context):
+def validate_dialogue_response(value):
+    if not isinstance(value, dict) or value.get('sentiment') not in DIALOGUE_SENTIMENTS:
+        raise ValueError('Invalid dialogue sentiment')
+    response = value.get('response')
+    if not isinstance(response, str) or not response.strip():
+        raise ValueError('Missing dialogue response')
+    return {'sentiment': value['sentiment'], 'response': response.strip()[:240]}
+
+
+def call_groq(prompt, context, dialogue_question=None):
     api_key = os.environ.get('GROQ_API_KEY')
     if not api_key:
         raise RuntimeError('Groq API key is not configured')
@@ -80,6 +90,21 @@ def call_groq(prompt, context):
             },
         ],
     }
+    if dialogue_question is not None:
+        payload['messages'] = [
+            {
+                'role': 'system',
+                'content': (
+                    'You are an NPC in a civilization game. Return only a JSON object with sentiment and response. '
+                    'Sentiment must be positive, negative, or neutral. Response must be a short in-character reply '
+                    'of at most 240 characters. Do not use markdown or explain.'
+                ),
+            },
+            {
+                'role': 'user',
+                'content': f'NPC question: {dialogue_question}\nPlayer answer: {prompt}\nContext: {json.dumps(context)}',
+            },
+        ]
     api_request = request.Request(
         'https://api.groq.com/openai/v1/chat/completions',
         data=json.dumps(payload).encode('utf-8'),
@@ -113,7 +138,10 @@ def call_groq(prompt, context):
     if not isinstance(content, str):
         raise ValueError('Invalid AI response')
     cleaned = re.sub(r'```(?:json)?|```', '', content).strip()
-    return validate_interpretation(json.loads(cleaned), context)
+    parsed = json.loads(cleaned)
+    if dialogue_question is not None:
+        return validate_dialogue_response(parsed)
+    return validate_interpretation(parsed, context)
 
 
 app = FastAPI()
@@ -162,8 +190,21 @@ async def interpret(request: Request):
     ):
         return JSONResponse({'error': 'Invalid request'}, status_code=400)
 
+    dialogue_question = data.get('dialogueQuestion')
+    if dialogue_question is not None and (
+        not isinstance(dialogue_question, str)
+        or not dialogue_question.strip()
+        or len(dialogue_question) > 500
+    ):
+        return JSONResponse({'error': 'Invalid request'}, status_code=400)
+
     try:
-        result = await run_in_threadpool(call_groq, prompt.strip(), context)
+        result = await run_in_threadpool(
+            call_groq,
+            prompt.strip(),
+            context,
+            dialogue_question.strip() if dialogue_question is not None else None,
+        )
         return JSONResponse(result)
     except Exception as exc:
         logger.exception('AI interpretation failed')

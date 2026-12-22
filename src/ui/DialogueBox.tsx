@@ -15,6 +15,7 @@ export function DialogueBox({
 }) {
   const [response, setResponse] = useState('');
   const answered = Boolean(dialogue.answer);
+  const pending = host.dialoguePending;
 
   return (
     <div className="dialogue-box">
@@ -25,7 +26,7 @@ export function DialogueBox({
         <>
           <div className="dialogue-suggestions">
             {['Yes', 'No', 'I need help'].map((text) => (
-              <button key={text} onClick={() => host.answerDialogue(text)}>{text}</button>
+              <button key={text} disabled={pending} onClick={() => void host.answerDialogue(text)}>{text}</button>
             ))}
           </div>
           <form
@@ -33,17 +34,18 @@ export function DialogueBox({
             onSubmit={(event) => {
               event.preventDefault();
               if (!response.trim()) return;
-              host.answerDialogue(response.trim());
+              void host.answerDialogue(response.trim());
               setResponse('');
             }}
           >
             <input
               value={response}
               onChange={(event) => setResponse(event.target.value)}
-              placeholder={`Answer as ${player.name}…`}
+              placeholder={pending ? 'Thinking…' : `Answer as ${player.name}…`}
               aria-label="Dialogue response"
+              disabled={pending}
             />
-            <button type="submit" disabled={!response.trim()}>Answer</button>
+            <button type="submit" disabled={!response.trim() || pending}>{pending ? 'Thinking…' : 'Answer'}</button>
           </form>
         </>
       ) : (

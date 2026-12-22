@@ -27,7 +27,7 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
         onSubmit={(event) => {
           event.preventDefault();
           if (!prompt.trim() || !inh.alive) return;
-          host.submitThought(prompt.trim());
+          void host.submitThought(prompt.trim());
           setPrompt('');
         }}
       >

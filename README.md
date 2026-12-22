@@ -67,7 +67,7 @@ src/
 
 ### Determinism
 
-The simulation advances in fixed ticks. All randomness comes from a seeded PRNG whose state is part of the save file, so the same seed plus the same sequence of ticks produces the same world. Rendering is a pure function of simulation state and never feeds back into it. When no AI endpoint is configured, typed thoughts are interpreted by a deterministic in-game command parser; configuring an endpoint makes Enter Mind use AI for prompts.
+The simulation advances in fixed ticks. All randomness comes from a seeded PRNG whose state is part of the save file, so the same seed plus the same sequence of ticks produces the same world. Rendering is a pure function of simulation state and never feeds back into it. When no AI endpoint is configured, typed thoughts and dialogue replies use deterministic in-game fallbacks; configuring an endpoint enables AI for natural-language thoughts and NPC dialogue responses.
 
 ### Time
 
@@ -87,7 +87,7 @@ npm run build    # typecheck and production build
 
 ## AI interpretation (Vercel + Groq)
 
-By default, Enter Mind uses the deterministic in-game parser. To enable real AI interpretation for every prompt:
+By default, Enter Mind uses deterministic in-game fallbacks. To enable AI for natural-language thoughts and NPC dialogue replies:
 
 1. Get a Groq API key from [GroqCloud API Keys](https://console.groq.com/keys). Don’t paste it in chat or commit it.
 2. Deploy the Python backend to Vercel:
@@ -100,7 +100,7 @@ By default, Enter Mind uses the deterministic in-game parser. To enable real AI 
 3. In GitHub **Settings → Secrets and variables → Actions → Variables**, add `VITE_AI_ENDPOINT` with that function URL.
 4. Run **Actions → Deploy to GitHub Pages → Run workflow** again.
 
-The Python backend uses FastAPI, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses the deterministic parser.
+The Python backend uses FastAPI, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses deterministic thought and dialogue fallbacks.
 
 Run backend tests with `python3 -m pip install -r requirements.txt && python3 test_interpret.py`.
 
@@ -108,4 +108,4 @@ Run backend tests with `python3 -m pip install -r requirements.txt && python3 te
 
 The repository includes a GitHub Actions workflow that builds and deploys the game to GitHub Pages on every push to `main`. In repository settings, set **Pages → Source → GitHub Actions**. Do not switch to a branch deployment.
 
-To enable AI interpretation on the deployed site, add a repository Actions variable named `VITE_AI_ENDPOINT` containing your hosted backend’s `/api/interpret` URL. The workflow passes it to the Vite build. Without that variable, the game uses the deterministic parser.
+To enable AI interpretation on the deployed site, add a repository Actions variable named `VITE_AI_ENDPOINT` containing your hosted backend’s `/api/interpret` URL. The workflow passes it to the Vite build. Without that variable, the game uses deterministic thought and dialogue fallbacks.

@@ -3,7 +3,7 @@ import { recordEvent } from './events';
 import { nextInt } from './rng';
 import { getSettlement } from './settlement';
 import { adjustAffinity } from './society';
-import type { Inhabitant, WorldState } from './types';
+import type { AIDialogueResponse, Inhabitant, WorldState } from './types';
 
 function distance(first: Inhabitant, second: Inhabitant): number {
   return Math.hypot(first.x - second.x, first.z - second.z);
@@ -101,7 +101,11 @@ export function updateDialogue(state: WorldState): void {
   state.nextInteractionTick = state.tick + INTERACTION_COOLDOWN;
 }
 
-export function answerDialogue(state: WorldState, response: string): boolean {
+export function answerDialogue(
+  state: WorldState,
+  response: string,
+  ai?: AIDialogueResponse,
+): boolean {
   const dialogue = state.activeDialogue;
   if (!dialogue || dialogue.answer) return false;
   const text = response.trim();
@@ -111,8 +115,8 @@ export function answerDialogue(state: WorldState, response: string): boolean {
   if (!player?.alive || !npc?.alive) return false;
 
   dialogue.answer = text;
-  const positive = /\b(yes|thanks|thank|help|friend|celebrate|good|happy|sure)\b/i.test(text);
-  const negative = /\b(no|angry|hate|stop|leave)\b/i.test(text);
+  const positive = ai ? ai.sentiment === 'positive' : /\b(yes|thanks|thank|help|friend|celebrate|good|happy|sure)\b/i.test(text);
+  const negative = ai ? ai.sentiment === 'negative' : /\b(no|angry|hate|stop|leave)\b/i.test(text);
   adjustAffinity(player, npc, positive ? 8 : negative ? -5 : 4);
   const settlement = getSettlement(state, player.settlementId);
   if (settlement) {
@@ -122,11 +126,13 @@ export function answerDialogue(state: WorldState, response: string): boolean {
       100,
     );
   }
-  dialogue.npcResponse = positive
-    ? 'Thanks for talking with me.'
-    : negative
-      ? 'I need some space now.'
-      : 'Thanks for answering.';
+  dialogue.npcResponse =
+    ai?.response.trim() ||
+    (positive
+      ? 'Thanks for talking with me.'
+      : negative
+        ? 'I need some space now.'
+        : 'Thanks for answering.');
   npc.lastThought = dialogue.npcResponse;
   player.lastThought = `You answered: ${text}`;
   pushChat(state, player.id, text);
