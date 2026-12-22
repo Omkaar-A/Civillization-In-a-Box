@@ -1,6 +1,8 @@
 import unittest
+from unittest.mock import patch
+from urllib import error
 
-from app import validate_interpretation
+from app import GroqError, call_groq, validate_interpretation
 
 
 class ValidateInterpretationTests(unittest.TestCase):
@@ -25,6 +27,15 @@ class ValidateInterpretationTests(unittest.TestCase):
     def test_rejects_missing_action_text(self):
         with self.assertRaises(ValueError):
             validate_interpretation({'action': 'act'}, self.context)
+
+    def test_http_errors_have_safe_messages(self):
+        with patch.dict('app.os.environ', {'GROQ_API_KEY': 'test-key'}), patch('app.request.urlopen') as urlopen:
+            urlopen.side_effect = error.HTTPError(
+                'https://api.groq.com', 401, 'Unauthorized', {}, None
+            )
+            with self.assertRaises(GroqError) as raised:
+                call_groq('fart', self.context)
+        self.assertEqual(str(raised.exception), 'Groq returned HTTP 401')
 
 
 if __name__ == '__main__':
