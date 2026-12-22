@@ -73,5 +73,5 @@ export function discoverTechnology(state: WorldState, id: TechnologyId): boolean
 }
 
 export function updateTechnology(state: WorldState): void {
-  for (const id of TECHNOLOGY_ORDER) discoverTechnology(state, id);
+  state.technology.research = Math.max(0, state.technology.research);
 }

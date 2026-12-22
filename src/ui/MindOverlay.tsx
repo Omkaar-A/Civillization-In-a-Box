@@ -1,12 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
+import { BodyControls } from './BodyControls';
 import { PerspectiveButtons } from './PerspectiveButtons';
 
 export function MindOverlay({ host }: { host: SimHost }) {
   useHostVersion(host);
   const [prompt, setPrompt] = useState('');
   const inhabitant = host.selectedId === null ? null : host.world.inhabitants[host.selectedId];
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      const movements: Record<string, [number, number]> = {
+        w: [1, 0],
+        arrowup: [1, 0],
+        s: [-1, 0],
+        arrowdown: [-1, 0],
+        a: [0, 1],
+        arrowleft: [0, 1],
+        d: [0, -1],
+        arrowright: [0, -1],
+      };
+      const movement = movements[event.key.toLowerCase()];
+      if (!movement) return;
+      event.preventDefault();
+      host.moveSelected(movement[0], movement[1]);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [host]);
   if (!inhabitant) return null;
   const messages = host.world.chat.slice(-8);
   const activeDialogue = host.world.activeDialogue;
@@ -30,6 +53,9 @@ export function MindOverlay({ host }: { host: SimHost }) {
             {inhabitant.action === 'thinking' ? 'Thinking…' : inhabitant.lastThought}
           </span>
         )}
+      </div>
+      <div className="mind-body-panel">
+        <BodyControls host={host} inhabitant={inhabitant} />
       </div>
       <div className="mind-chat" aria-label="Conversation">
         {messages.length === 0 ? (

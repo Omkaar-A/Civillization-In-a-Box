@@ -99,7 +99,7 @@ function payCost(resources: Resources, cost: Partial<Resources>): void {
   }
 }
 
-function findBuildingTile(state: WorldState, settlement: Settlement): number {
+function findBuildingTile(state: WorldState, settlement: Settlement, type: BuildingType): number {
   const centerX = settlement.tileIndex % state.width;
   const centerZ = Math.floor(settlement.tileIndex / state.width);
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -111,6 +111,8 @@ function findBuildingTile(state: WorldState, settlement: Settlement): number {
     const tileIndex = z * state.width + x;
     const tile = state.tiles[tileIndex];
     if (tile.hasPlant || state.buildings.some((building) => building.tileIndex === tileIndex)) continue;
+    if (type === 'quarry' && !(tile.stone ?? 0)) continue;
+    if (type === 'mine' && !(tile.minerals ?? 0)) continue;
     return tileIndex;
   }
   let best = -1;
@@ -121,6 +123,8 @@ function findBuildingTile(state: WorldState, settlement: Settlement): number {
       const tileIndex = z * state.width + x;
       const tile = state.tiles[tileIndex];
       if (tile.hasPlant || state.buildings.some((building) => building.tileIndex === tileIndex)) continue;
+      if (type === 'quarry' && !(tile.stone ?? 0)) continue;
+      if (type === 'mine' && !(tile.minerals ?? 0)) continue;
       const distance = (x - centerX) ** 2 + (z - centerZ) ** 2;
       if (distance < bestDistance) {
         bestDistance = distance;
@@ -212,12 +216,12 @@ export function maybeBuild(state: WorldState, settlement: Settlement): void {
   if (!type && population >= 20 && hasTechnology(state, 'masonry') && !has('castle') && canAfford(resources, BUILDING_DEFS.castle.materials)) {
     type = 'castle';
   }
-  if (!type && resources.food < population * 4 && farmCount < desiredFarms) type = 'farm';
+  if (!type && resources.food < population * 8 && farmCount < desiredFarms) type = 'farm';
   if (!type && !has('lumberCamp') && resources.wood < 10) type = 'lumberCamp';
   if (!type && hasTechnology(state, 'metallurgy') && population >= 12 && !has('mine') && canAfford(resources, BUILDING_DEFS.mine.materials)) type = 'mine';
   if (!type || !canAfford(resources, BUILDING_DEFS[type].materials)) return;
 
-  const tileIndex = findBuildingTile(state, settlement);
+  const tileIndex = findBuildingTile(state, settlement, type);
   if (tileIndex < 0) return;
   payCost(resources, BUILDING_DEFS[type].materials);
   state.buildings.push({
@@ -279,14 +283,15 @@ export function assignJobs(state: WorldState): void {
       for (let i = 0; i < count; i++) assignments.push({ occupation, buildingId });
     };
 
-    if (sites.length > 0 && workers.length > 0) {
-      add('builder', Math.max(1, Math.floor(workers.length * 0.25)), sites[0].id);
-    }
     const foodFactor = settlement.priority === 'food' ? 1.5 : 1;
     const woodFactor = settlement.priority === 'wood' ? 1.5 : 1;
     const industryFactor = settlement.priority === 'industry' ? 2 : 1;
-    if (schools.length > 0) add('scholar', schools.length * 2, schools[0].id);
-    else if (workers.length >= 3) {
+    if (sites.length > 0 && workers.length > 0) {
+      const builderCount = Math.max(1, Math.floor(workers.length * 0.25));
+      for (let i = 0; i < builderCount; i++) add('builder', 1, sites[i % sites.length].id);
+    }
+    for (const school of schools) add('scholar', 2, school.id);
+    if (schools.length === 0 && workers.length >= 3) {
       const camp = state.buildings.find(
         (building) => building.settlementId === settlement.id && building.type === 'camp' && building.complete,
       );
@@ -294,10 +299,32 @@ export function assignJobs(state: WorldState): void {
     }
     add('forager', Math.max(1, Math.floor(workers.length * 0.25 * foodFactor)));
     add('woodcutter', Math.max(1, Math.floor(workers.length * 0.2 * woodFactor)));
-    add('farmer', farms.length * 2 * foodFactor, farms[0]?.id ?? -1);
-    add('miner', (quarries.length + mines.length * 2) * industryFactor, quarries[0]?.id ?? mines[0]?.id ?? -1);
-    add('artisan', workshops.length * 2 * industryFactor, workshops[0]?.id ?? -1);
-    add('energyWorker', energyPlants.length, energyPlants[0]?.id ?? -1);
+    for (const farm of farms) add('farmer', Math.max(1, Math.round(2 * foodFactor)), farm.id);
+    for (const quarry of quarries) add('miner', Math.max(1, Math.round(industryFactor)), quarry.id);
+    for (const mine of mines) add('miner', Math.max(1, Math.round(2 * industryFactor)), mine.id);
+    for (const workshop of workshops) add('artisan', Math.max(1, Math.round(2 * industryFactor)), workshop.id);
+    for (const plant of energyPlants) add('energyWorker', 1, plant.id);
+
+    const groups = new Map<string, JobAssignment[]>();
+    for (const assignment of assignments) {
+      const key = `${assignment.occupation}:${assignment.buildingId}`;
+      const group = groups.get(key);
+      if (group) group.push(assignment);
+      else groups.set(key, [assignment]);
+    }
+    const distributed: JobAssignment[] = [];
+    while (distributed.length < workers.length) {
+      let added = false;
+      for (const group of groups.values()) {
+        const assignment = group.shift();
+        if (assignment) {
+          distributed.push(assignment);
+          added = true;
+        }
+        if (distributed.length >= workers.length) break;
+      }
+      if (!added) break;
+    }
 
     if (leader) {
       if (leader.occupation !== 'leader') {
@@ -309,7 +336,7 @@ export function assignJobs(state: WorldState): void {
       leader.workBuildingId = -1;
     }
     workers.forEach((inhabitant, index) => {
-      const assignment = assignments[index] ?? { occupation: 'none' as const, buildingId: -1 };
+      const assignment = distributed[index] ?? { occupation: 'none' as const, buildingId: -1 };
       const previousOccupation = inhabitant.occupation;
       if (inhabitant.occupation !== assignment.occupation || inhabitant.workBuildingId !== assignment.buildingId) {
         inhabitant.action = 'wandering';

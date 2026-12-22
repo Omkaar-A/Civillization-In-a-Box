@@ -1,4 +1,5 @@
 import { createWorld, stepWorld } from '../src/simulation/engine';
+import { discoverTechnology, TECHNOLOGY_ORDER } from '../src/simulation/technology';
 
 const world = createWorld(12345);
 const actions = new Set<string>();
@@ -6,6 +7,9 @@ const days = 60;
 
 for (let i = 0; i < days * 144; i++) {
   stepWorld(world);
+  if (i % 144 === 0) {
+    for (const id of TECHNOLOGY_ORDER) discoverTechnology(world, id);
+  }
   if (i % 10 === 0) {
     for (const inhabitant of world.inhabitants) actions.add(inhabitant.action);
   }

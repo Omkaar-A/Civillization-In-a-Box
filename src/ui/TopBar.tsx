@@ -1,6 +1,6 @@
-import type { SimHost, Speed } from '../app/SimHost';
+import type { GraphicsQuality, SimHost, Speed } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
-import { dayNumber, isNight, timeString } from '../simulation/time';
+import { dayNumber, isNight, timeString, yearNumber } from '../simulation/time';
 
 export function TopBar({ host }: { host: SimHost }) {
   useHostVersion(host);
@@ -18,6 +18,15 @@ export function TopBar({ host }: { host: SimHost }) {
           Rivals
         </button>
       </div>
+      <label className="quality-control">
+        Graphics
+        <select value={host.quality} onChange={(event) => host.setQuality(event.target.value as GraphicsQuality)} aria-label="Graphics quality">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+          <option value="ultra">Ultra</option>
+        </select>
+      </label>
       <div className="clock">
         <button onClick={() => host.togglePause()}>{host.speed === 0 ? '▶ Resume' : '⏸ Pause'}</button>
         {([1, 2, 4] as Speed[]).map((s) => (
@@ -26,7 +35,7 @@ export function TopBar({ host }: { host: SimHost }) {
           </button>
         ))}
         <span className="datetime">
-          Day {dayNumber(world)} · {timeString(world)} {isNight(world) ? '🌙' : '☀️'}
+          Day {dayNumber(world)} · Year {yearNumber(world)} · {timeString(world)} {isNight(world) ? '🌙' : '☀️'}
         </span>
       </div>
     </header>

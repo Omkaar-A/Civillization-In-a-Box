@@ -12,7 +12,7 @@ import { updateGrowth } from './growth';
 import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
 import { ensureUniqueNames } from './names';
-import { nextInt } from './rng';
+import { nextFloat, nextInt } from './rng';
 import { assignJobs, createSettlement, updateSettlements } from './settlement';
 import { updateSociety } from './society';
 import { generateTiles } from './terrain';
@@ -158,13 +158,27 @@ function regrowPlants(state: WorldState): void {
       tile.food += 1;
       regrown++;
     }
+    if (tile.fertility !== undefined && tile.fertility < 1) {
+      tile.fertility = Math.min(1, tile.fertility + 0.005);
+    }
   }
-  if (regrown > 0) state.environmentHealth = Math.min(100, state.environmentHealth + 0.02);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const tile = state.tiles[nextInt(state, 0, state.tiles.length - 1)];
+    if (tile?.type === 'grass' && tile.wood === 0 && nextFloat(state) < 0.08) {
+      tile.type = 'forest';
+      tile.wood = 24;
+      tile.hasPlant = true;
+      tile.food = 3;
+      regrown++;
+    }
+  }
+  if (regrown > 0) state.environmentHealth = Math.min(100, state.environmentHealth + 0.05);
 }
 
 export function stepWorld(state: WorldState): void {
   state.tick++;
   regrowPlants(state);
+  if (state.environmentHealth < 90) state.environmentHealth = Math.min(90, state.environmentHealth + 0.001);
   updateSettlements(state);
   if (state.tick % JOB_ASSIGN_INTERVAL === 0 || state.jobsDirty) assignJobs(state);
   updateDiseases(state);

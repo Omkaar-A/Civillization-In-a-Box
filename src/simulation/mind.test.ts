@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ACTING_TICKS } from './constants';
 import { createWorld, stepWorld } from './engine';
 import { SimHost } from '../app/SimHost';
-import { applyThought, beginThought, setManualDirection, stopManual, updateManualControl } from './mind';
+import { applyThought, beginThought, setManualDestination, setManualDirection, stopManual, updateManualControl } from './mind';
 
 describe('mind and body control', () => {
   it('thinks before executing a typed command', () => {
@@ -25,6 +25,42 @@ describe('mind and body control', () => {
     applyThought(state, inhabitant);
     expect(inhabitant.playerControlled).toBe(true);
     expect(inhabitant.manualTarget).toEqual({ x: 5, z: 6 });
+  });
+
+  it('routes manual destinations around water', () => {
+    const state = createWorld(24, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    for (const tile of state.tiles) {
+      tile.type = 'grass';
+      tile.hasPlant = false;
+      tile.food = 0;
+    }
+    for (let z = 0; z < state.height; z++) state.tiles[z * state.width + 7].type = 'water';
+    state.tiles[3 * state.width + 7].type = 'grass';
+    inhabitant.x = 5.5;
+    inhabitant.z = 5.5;
+    inhabitant.speed = 1;
+
+    expect(setManualDestination(state, inhabitant, 9.5, 5.5)).toBe(true);
+    for (let i = 0; i < 100 && inhabitant.manualTarget; i++) {
+      updateManualControl(state, inhabitant);
+      const tile = state.tiles[Math.floor(inhabitant.z) * state.width + Math.floor(inhabitant.x)];
+      expect(tile.type).not.toBe('water');
+    }
+    expect(inhabitant.manualTarget).toBeNull();
+    expect(inhabitant.x).toBeGreaterThan(7);
+  });
+
+  it('reports unreachable manual destinations', () => {
+    const state = createWorld(25, 16, 16, 1);
+    const inhabitant = state.inhabitants[0];
+    for (const tile of state.tiles) tile.type = 'grass';
+    for (let z = 0; z < state.height; z++) state.tiles[z * state.width + 7].type = 'water';
+    inhabitant.x = 5.5;
+    inhabitant.z = 5.5;
+
+    expect(setManualDestination(state, inhabitant, 9.5, 5.5)).toBe(false);
+    expect(inhabitant.lastThought).toContain('No safe route');
   });
 
   it('moves the body and can stop it', () => {

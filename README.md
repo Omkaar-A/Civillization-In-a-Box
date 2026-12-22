@@ -28,18 +28,20 @@ An original civilization simulation game. The player oversees a tiny living civi
 
 - Instanced vegetation, detailed buildings, leader markers, child scaling, and action animations
 - Historical trend graphs and an interactive timeline for population, satisfaction, environment, research, food, and events
-- Smooth terrain, physical glass and water, dynamic lighting and fog, varied vegetation, high-DPI rendering with bloom and SMAA, and visible event toasts and 3D markers for historical events
-- Automatic daily saves, named saves, renaming, migration for older save files, and a dedicated saved-worlds sidebar
-- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around.
+- Smooth terrain, physical glass and water, dynamic lighting and fog, varied vegetation, articulated citizen models with action animations, Low/Medium/High/Ultra graphics settings, and visible event toasts and 3D markers for historical events
+- Automatic daily autosaves, automatic resume from the latest autosave, named saves, renaming, deletion confirmation, migration for older save files, storage-error feedback, and collapsible saved-worlds and civilization panels with responsive layouts
+- **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around. Use WASD or arrow keys for movement, with Stop and Release Control actions in the Mind Overlay. Manual destinations use obstacle-aware pathfinding.
 - Marriage requires opposite genders, unrelated partners, and ages 20–29 for new partnerships; established marriages persist until an 80+ couple faces hardship
 - Inhabitants age, spread infections, and die from illness after 80; younger people can recover from infections.
 - Settlements build and upgrade towers as their population grows, and every inhabitant receives a unique, gender-appropriate first name.
-- Type a thought such as `eat`, `work`, `sleep`, `marry`, `marry with <name>`, `wander`, `go north`, or `go to 10,12`; after a short thinking delay, the inhabitant executes it
+- Type a thought such as `eat`, `work`, `sleep`, `marry`, `marry with <name>`, `wander`, `go north`, or `go to 10,12`; known commands execute immediately, while natural-language prompts can use AI with deterministic fallback
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior
 - Nearby NPCs can ask questions while you control someone; answer with suggested buttons or typed text, and the answer affects relationships and history
 - Mind control opens a clean full-screen action bar with a persistent conversation chat
 - While controlling someone’s mind, switch between a front third-person view 2 units away, first-person view, and behind-the-character view; questions include suggestions and a highlighted response box
 - Markets, temples, libraries, apartments, and castles add trade, research, cohesion, and housing
+- Finite forest, stone, and mineral deposits, soil fertility, forest regrowth, and workers distributed across available buildings
+- Research accumulates through scholarly work; players explicitly unlock technologies when prerequisites and research costs are met
 - Single/Rivals mode supports Balanced, Explorer, Trader, and Warrior mindsets with raids and trade
 - High-DPI rendering and ACES filmic tone mapping improve HDR/4K output
 - Detailed houses, farms, workshops, mines, schools, animated smoke, trees with trunks, and a custom favicon
@@ -71,7 +73,7 @@ The simulation advances in fixed ticks. All randomness comes from a seeded PRNG 
 
 ### Time
 
-- 1 tick = 10 simulated minutes; 1 day = 144 ticks
+- 1 tick = 10 simulated minutes; 1 day = 144 ticks; 1 year = 10 simulated days
 - Base rate: 1 tick per 200 ms at 1× speed; speeds multiply the tick rate
 - History is sampled every 24 ticks and capped to keep saves and rendering efficient
 
@@ -100,7 +102,7 @@ By default, Enter Mind uses deterministic in-game fallbacks. To enable AI for na
 3. In GitHub **Settings → Secrets and variables → Actions → Variables**, add `VITE_AI_ENDPOINT` with that function URL.
 4. Run **Actions → Deploy to GitHub Pages → Run workflow** again.
 
-The Python backend uses FastAPI, validates AI output, and only allows configured origins. If the endpoint is unavailable, the game automatically uses deterministic thought and dialogue fallbacks.
+The Python/Groq backend is the authoritative AI service. It uses FastAPI, validates AI output, enforces a 30-request-per-minute per-client limit, allows only configured origins, and times out Groq requests after 5 seconds; the frontend allows 6 seconds before using deterministic fallbacks. Rate limiting is per serverless instance and is not a substitute for authentication or usage quotas.
 
 Run backend tests with `python3 -m pip install -r requirements.txt && python3 test_interpret.py`.
 

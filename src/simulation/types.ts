@@ -5,6 +5,10 @@ export interface Tile {
   type: TileType;
   hasPlant: boolean;
   food: number;
+  wood?: number;
+  stone?: number;
+  minerals?: number;
+  fertility?: number;
 }
 
 export interface Needs {

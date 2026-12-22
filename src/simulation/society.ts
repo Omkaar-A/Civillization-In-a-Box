@@ -147,6 +147,37 @@ function shouldDivorce(state: WorldState, first: Inhabitant, second: Inhabitant)
   );
 }
 
+function nearbyPairs(members: Inhabitant[]): Array<[Inhabitant, Inhabitant, number]> {
+  const cellSize = 6;
+  const grid = new Map<string, Inhabitant[]>();
+  for (const inhabitant of members) {
+    const key = `${Math.floor(inhabitant.x / cellSize)},${Math.floor(inhabitant.z / cellSize)}`;
+    const cell = grid.get(key);
+    if (cell) cell.push(inhabitant);
+    else grid.set(key, [inhabitant]);
+  }
+  const pairs: Array<[Inhabitant, Inhabitant, number]> = [];
+  for (const first of members) {
+    const cellX = Math.floor(first.x / cellSize);
+    const cellZ = Math.floor(first.z / cellSize);
+    const candidates: Array<[Inhabitant, number]> = [];
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const cell = grid.get(`${cellX + dx},${cellZ + dz}`);
+        if (!cell) continue;
+        for (const second of cell) {
+          if (second.id <= first.id) continue;
+          const distance = Math.hypot(first.x - second.x, first.z - second.z);
+          if (distance <= cellSize) candidates.push([second, distance]);
+        }
+      }
+    }
+    candidates.sort((a, b) => a[1] - b[1] || a[0].id - b[0].id);
+    for (const [second, distance] of candidates.slice(0, 16)) pairs.push([first, second, distance]);
+  }
+  return pairs;
+}
+
 function updateRelationships(state: WorldState, settlement: Settlement): void {
   const members = settlementMembers(state, settlement.id);
   for (const inhabitant of members) {
@@ -170,36 +201,29 @@ function updateRelationships(state: WorldState, settlement: Settlement): void {
       );
     }
   }
-  for (let i = 0; i < members.length; i++) {
-    for (let j = i + 1; j < members.length; j++) {
-      const first = members[i];
-      const second = members[j];
-      const distance = Math.hypot(first.x - second.x, first.z - second.z);
-      if (distance <= 6) {
-        const sharedWork =
-          first.occupation === second.occupation && first.occupation !== 'none' && first.occupation !== 'child';
-        adjustAffinity(first, second, sharedWork ? 6 : 5);
-      }
-      const currentAffinity = affinity(first, second);
-      if (currentAffinity >= MARRIAGE_AFFINITY_THRESHOLD && canMarry(state, first, second)) {
-        marry(state, first, second);
-      }
-      if (
-        currentAffinity < 20 &&
-        settlement.stockpile.food < members.length * 2 &&
-        nextFloat(state) < 0.02
-      ) {
-        recordEvent(
-          state,
-          'disagreement',
-          'A disagreement',
-          `${first.name} and ${second.name} disagreed as food became scarce.`,
-          settlement.id,
-        );
-        settlement.culture.cohesion = clamp(settlement.culture.cohesion - 2, 0, 100);
-        first.needs.rest = clamp(first.needs.rest - 5, 0, 100);
-        second.needs.rest = clamp(second.needs.rest - 5, 0, 100);
-      }
+  for (const [first, second] of nearbyPairs(members)) {
+    const sharedWork =
+      first.occupation === second.occupation && first.occupation !== 'none' && first.occupation !== 'child';
+    adjustAffinity(first, second, sharedWork ? 6 : 5);
+    const currentAffinity = affinity(first, second);
+    if (currentAffinity >= MARRIAGE_AFFINITY_THRESHOLD && canMarry(state, first, second)) {
+      marry(state, first, second);
+    }
+    if (
+      currentAffinity < 20 &&
+      settlement.stockpile.food < members.length * 2 &&
+      nextFloat(state) < 0.02
+    ) {
+      recordEvent(
+        state,
+        'disagreement',
+        'A disagreement',
+        `${first.name} and ${second.name} disagreed as food became scarce.`,
+        settlement.id,
+      );
+      settlement.culture.cohesion = clamp(settlement.culture.cohesion - 2, 0, 100);
+      first.needs.rest = clamp(first.needs.rest - 5, 0, 100);
+      second.needs.rest = clamp(second.needs.rest - 5, 0, 100);
     }
   }
 }
@@ -235,9 +259,7 @@ function updateCulture(state: WorldState, settlement: Settlement): void {
       inhabitant.needs.rest = clamp(inhabitant.needs.rest + 10, 0, 100);
       inhabitant.needs.food = clamp(inhabitant.needs.food + 5, 0, 100);
     }
-    for (let i = 0; i < members.length; i++) {
-      for (let j = i + 1; j < members.length; j++) adjustAffinity(members[i], members[j], 3);
-    }
+    for (const [first, second] of nearbyPairs(members)) adjustAffinity(first, second, 3);
     settlement.culture.cohesion = clamp(settlement.culture.cohesion + 5, 0, 100);
     settlement.culture.celebrations += 1;
     state.stats.celebrations += 1;
@@ -252,7 +274,9 @@ function updateCulture(state: WorldState, settlement: Settlement): void {
 }
 
 export function updateSociety(state: WorldState): void {
-  if (state.tick % SOCIETY_INTERVAL !== 0) return;
+  const population = state.inhabitants.filter((inhabitant) => inhabitant.alive).length;
+  const interval = population > 200 ? SOCIETY_INTERVAL * 2 : SOCIETY_INTERVAL;
+  if (state.tick % interval !== 0) return;
   for (const settlement of state.settlements) {
     updateLeadership(state, settlement);
     updateRelationships(state, settlement);
@@ -261,7 +285,6 @@ export function updateSociety(state: WorldState): void {
   if (state.environmentHealth < 50 && !hasRecentEvent(state, 'environment')) {
     recordEvent(state, 'environment', 'Environment declining', 'Resource extraction is damaging the box’s ecosystem.');
   }
-  const population = state.inhabitants.filter((inhabitant) => inhabitant.alive).length;
   const food = state.settlements.reduce((sum, settlement) => sum + settlement.stockpile.food, 0);
   if (population > 0 && food < population * 2 && !hasRecentEvent(state, 'crisis')) {
     recordEvent(state, 'crisis', 'Economic crisis', 'Food stores are dangerously low across the civilization.');

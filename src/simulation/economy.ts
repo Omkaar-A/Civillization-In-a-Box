@@ -33,22 +33,35 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
       return true;
     }
     case 'woodcutter': {
-      if (tile?.type !== 'forest') return false;
-      const amount = Math.max(1, Math.round((1 + Math.floor(inhabitant.skill / 60)) * leadership));
+      if (tile?.type !== 'forest' || !tile.wood) return false;
+      const amount = Math.min(
+        tile.wood,
+        Math.max(1, Math.round((1 + Math.floor(inhabitant.skill / 60)) * leadership)),
+      );
+      tile.wood -= amount;
       resources.wood += amount;
       state.stats.woodProduced += amount;
-      state.environmentHealth = Math.max(0, state.environmentHealth - 0.03);
+      state.environmentHealth = Math.max(0, state.environmentHealth - 0.01 * amount);
+      if (tile.wood === 0) {
+        tile.type = 'grass';
+        tile.hasPlant = false;
+        recordEvent(state, 'environment', 'Forest depleted', 'A forest tile was fully harvested and will need time to regrow.', settlement.id);
+      }
       gainSkill(inhabitant);
       return true;
     }
     case 'farmer': {
       if (!building?.complete || building.type !== 'farm') return false;
       const technologyBonus = hasTechnology(state, 'agriculture') ? 1.25 : 1;
+      const fertility = state.tiles[building.tileIndex]?.fertility ?? 0.75;
       const base = 2 + Math.floor(inhabitant.skill / 40);
       const amount = Math.max(
         1,
-        Math.round(base * (0.5 + state.environmentHealth / 200) * technologyBonus * leadership),
+        Math.round(base * (0.35 + fertility * 0.65) * (0.5 + state.environmentHealth / 200) * technologyBonus * leadership),
       );
+      if (state.tiles[building.tileIndex]) {
+        state.tiles[building.tileIndex].fertility = Math.max(0.2, fertility - 0.01);
+      }
       resources.food += amount;
       state.stats.foodProduced += amount;
       gainSkill(inhabitant);
@@ -56,11 +69,18 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
     }
     case 'miner': {
       if (!building?.complete || (building.type !== 'quarry' && building.type !== 'mine')) return false;
-      const technologyBonus = building.type === 'mine' && hasTechnology(state, 'metallurgy') ? 1 : 0;
-      const amount = Math.max(
-        1,
-        Math.round((1 + Math.floor(inhabitant.skill / 60) + technologyBonus) * leadership),
+      if (building.type === 'mine' && !hasTechnology(state, 'metallurgy')) return false;
+      const resourceTile = state.tiles[building.tileIndex];
+      if (!resourceTile) return false;
+      const resource = building.type === 'quarry' ? 'stone' : 'minerals';
+      const available = resourceTile[resource] ?? 0;
+      if (available <= 0) return false;
+      const technologyBonus = building.type === 'mine' ? 1 : 0;
+      const amount = Math.min(
+        available,
+        Math.max(1, Math.round((1 + Math.floor(inhabitant.skill / 60) + technologyBonus) * leadership)),
       );
+      resourceTile[resource] = available - amount;
       if (building.type === 'quarry') {
         resources.stone += amount;
         state.stats.stoneProduced += amount;
@@ -71,7 +91,10 @@ export function performWork(state: WorldState, inhabitant: Inhabitant): boolean 
         resources.minerals += amount;
         state.stats.mineralsProduced += amount;
       }
-      state.environmentHealth = Math.max(0, state.environmentHealth - 0.05);
+      state.environmentHealth = Math.max(0, state.environmentHealth - 0.02 * amount);
+      if (resourceTile[resource] === 0) {
+        recordEvent(state, 'environment', 'Deposit depleted', `A ${resource} deposit at ${settlement.name} was exhausted.`, settlement.id);
+      }
       gainSkill(inhabitant);
       return true;
     }

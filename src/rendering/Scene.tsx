@@ -18,13 +18,14 @@ import { Water } from './Water';
 export function Scene({ host }: { host: SimHost }) {
   useWorldVersion(host);
   const { width, height } = host.world;
+  const maxDpr = host.quality === 'ultra' ? 3 : host.quality === 'high' ? 2 : host.quality === 'medium' ? 1.5 : 1;
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 3]}
+      shadows={host.quality !== 'low'}
+      dpr={[1, maxDpr]}
       camera={{ position: [width * 0.9, height * 1.1, width * 1.1], fov: 42 }}
-      gl={{ antialias: true, powerPreference: 'high-performance' }}
+      gl={{ antialias: host.quality !== 'low', powerPreference: 'high-performance' }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 1.25;
@@ -36,7 +37,7 @@ export function Scene({ host }: { host: SimHost }) {
       <fog attach="fog" args={['#9db8d2', 55, 160]} />
       <DayNightLights host={host} />
       <SimRunner host={host} />
-      <QualityRenderer />
+      <QualityRenderer quality={host.quality} />
       <CameraRig host={host} />
       <TerrainMesh host={host} />
       <Vegetation host={host} />
