@@ -37,7 +37,7 @@ async function requestAI(body: Record<string, unknown>): Promise<unknown | null>
   const endpoint = import.meta.env.VITE_AI_ENDPOINT as string | undefined;
   if (!endpoint) return null;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
+  const timeout = setTimeout(() => controller.abort(), 6000);
   try {
     const response = await fetch(endpoint, {
       method: 'POST',

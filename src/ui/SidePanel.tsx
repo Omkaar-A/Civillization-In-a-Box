@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { SimHost } from '../app/SimHost';
 import { useHostVersion } from '../app/hooks';
 import { actionLabel, colorCss, needsAverage, OCCUPATION_LABELS } from '../app/labels';
@@ -99,6 +100,7 @@ const MINDSETS: CivilizationMindset[] = ['balanced', 'explorer', 'trader', 'warr
 
 export function SidePanel({ host }: { host: SimHost }) {
   useHostVersion(host);
+  const [collapsed, setCollapsed] = useState(false);
   const world = host.world;
   const alive = world.inhabitants.filter((i) => i.alive);
   const totals = world.settlements.reduce<Resources>(
@@ -120,12 +122,17 @@ export function SidePanel({ host }: { host: SimHost }) {
   const selected = host.selectedId !== null ? world.inhabitants[host.selectedId] : null;
 
   return (
-    <aside className="sidepanel panel">
-      <h2>Civilization</h2>
+    <aside className={`sidepanel panel${collapsed ? ' collapsed' : ''}`}>
+      <div className="panel-heading">
+        <h2>Civilization</h2>
+        <button type="button" onClick={() => setCollapsed((value) => !value)} aria-expanded={!collapsed} aria-label="Toggle civilization dashboard">
+          {collapsed ? '+' : '−'}
+        </button>
+      </div>
       <div className="stats">
         <div><span>Population</span><strong>{alive.length}</strong></div>
         <div><span>Housing</span><strong>{housing}</strong></div>
-        <div><span>Avg satisfaction</span><strong>{avgSatisfaction}%</strong></div>
+        <div><span>Avg needs</span><strong>{avgSatisfaction}%</strong></div>
         <div><span>Environment</span><strong>{Math.round(world.environmentHealth)}%</strong></div>
         <div><span>Births</span><strong>{world.stats.births}</strong></div>
         <div><span>Buildings</span><strong>{world.buildings.filter((building) => building.complete).length}</strong></div>
@@ -147,14 +154,24 @@ export function SidePanel({ host }: { host: SimHost }) {
           const definition = TECHNOLOGIES[id];
           const discovered = world.technology.discovered.includes(id);
           const available = canDiscoverTechnology(world, id);
+          const prerequisitesMet = definition.prerequisites.every((prerequisite) =>
+            world.technology.discovered.includes(prerequisite),
+          );
+          const status = discovered
+            ? 'Discovered'
+            : !prerequisitesMet
+              ? `Requires ${definition.prerequisites.map((prerequisite) => TECHNOLOGIES[prerequisite].name).join(', ')}`
+              : available
+                ? 'Ready to unlock'
+                : `${Math.floor(world.technology.research)} / ${definition.cost} research`;
           return (
             <div className="tech-row" key={id}>
               <div>
                 <strong>{definition.name}</strong>
-                <span>{discovered ? 'Discovered' : `${definition.cost} research · ${definition.description}`}</span>
+                <span>{status} · {definition.description}</span>
               </div>
               {!discovered && (
-                <button disabled={!available} onClick={() => host.unlockTechnology(id)}>Unlock</button>
+                <button disabled={!available} onClick={() => host.unlockTechnology(id)}>{available ? 'Unlock' : 'Locked'}</button>
               )}
             </div>
           );
@@ -217,7 +234,7 @@ export function SidePanel({ host }: { host: SimHost }) {
 
       <h3>Trends</h3>
       <HistoryChart points={world.history} dataKey="population" label="Population" color="#7cc4ff" />
-      <HistoryChart points={world.history} dataKey="satisfaction" label="Satisfaction" color="#8bc48b" />
+      <HistoryChart points={world.history} dataKey="satisfaction" label="Avg needs" color="#8bc48b" />
       <HistoryChart points={world.history} dataKey="environment" label="Environment" color="#8bc48b" />
       <HistoryChart points={world.history} dataKey="food" label="Stored food" color="#e0a458" />
 

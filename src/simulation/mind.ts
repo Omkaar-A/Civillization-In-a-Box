@@ -1,5 +1,5 @@
 import { ACTING_TICKS, MANUAL_WALK_TICKS, THINK_TICKS } from './constants';
-import { isWalkable } from './pathfinding';
+import { findPath, isWalkable } from './pathfinding';
 import { eligibleMarriagePartners, marry } from './society';
 import type { AIInterpretation, Inhabitant, WorldState } from './types';
 
@@ -51,6 +51,39 @@ export function setManualDirection(
   inhabitant.manualTimer = timer;
   inhabitant.path = null;
   inhabitant.action = 'wandering';
+}
+
+export function setManualDestination(
+  state: WorldState,
+  inhabitant: Inhabitant,
+  x: number,
+  z: number,
+): boolean {
+  const target = {
+    x: clamp(x, 0, state.width - 0.001),
+    z: clamp(z, 0, state.height - 0.001),
+  };
+  const path = findPath(state.tiles, state.width, state.height, inhabitant, target);
+  if (!path) {
+    inhabitant.manualTarget = null;
+    inhabitant.manualMove = null;
+    inhabitant.manualTimer = 0;
+    inhabitant.path = null;
+    inhabitant.pathIndex = 0;
+    inhabitant.action = 'idle';
+    inhabitant.actionTimer = 4;
+    inhabitant.lastThought = 'No safe route to that destination.';
+    return false;
+  }
+  inhabitant.playerControlled = true;
+  inhabitant.manualTarget = target;
+  inhabitant.manualMove = null;
+  inhabitant.manualTimer = 0;
+  inhabitant.path = path;
+  inhabitant.pathIndex = 0;
+  inhabitant.action = 'wandering';
+  inhabitant.lastThought = `Moving to ${target.x.toFixed(1)}, ${target.z.toFixed(1)}.`;
+  return true;
 }
 
 function startActing(inhabitant: Inhabitant, actionText: string): void {
@@ -112,15 +145,7 @@ export function applyThought(state: WorldState, inhabitant: Inhabitant): void {
   }
   const coordinates = text.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
   if (coordinates) {
-    const x = clamp(Number(coordinates[1]), 0, state.width);
-    const z = clamp(Number(coordinates[2]), 0, state.height);
-    inhabitant.playerControlled = true;
-    inhabitant.manualTarget = { x, z };
-    inhabitant.manualMove = null;
-    inhabitant.manualTimer = 0;
-    inhabitant.path = null;
-    inhabitant.action = 'wandering';
-    inhabitant.lastThought = `Moving to ${x}, ${z}.`;
+    setManualDestination(state, inhabitant, Number(coordinates[1]), Number(coordinates[2]));
     return;
   }
   if (/\b(sleep|nap|bed|rest)\b/.test(text)) {
@@ -236,15 +261,8 @@ export function applyAIInterpretation(
         inhabitant.lastThought = 'I will observe my surroundings.';
         return;
       }
-      const x = clamp(target.x, 0, state.width);
-      const z = clamp(target.z, 0, state.height);
-      inhabitant.playerControlled = true;
-      inhabitant.manualTarget = { x, z };
-      inhabitant.manualMove = null;
-      inhabitant.manualTimer = 0;
-      inhabitant.path = null;
-      inhabitant.action = 'wandering';
-      inhabitant.lastThought = `Moving to ${x}, ${z}.`;
+      setManualDestination(state, inhabitant, target.x, target.z);
+      return;
       return;
     }
     case 'act': {
@@ -264,6 +282,24 @@ export function applyAIInterpretation(
   }
 }
 
+function moveManualNode(inhabitant: Inhabitant, node: { x: number; z: number }): boolean {
+  const dx = node.x - inhabitant.x;
+  const dz = node.z - inhabitant.z;
+  const distance = Math.hypot(dx, dz);
+  if (distance <= 0.001) return true;
+  inhabitant.facing = Math.atan2(dx, dz);
+  const step = Math.min(inhabitant.speed, distance);
+  if (step >= distance) {
+    inhabitant.x = node.x;
+    inhabitant.z = node.z;
+    return true;
+  }
+  inhabitant.x += (dx / distance) * step;
+  inhabitant.z += (dz / distance) * step;
+  inhabitant.action = 'wandering';
+  return false;
+}
+
 export function updateManualControl(state: WorldState, inhabitant: Inhabitant): void {
   if (inhabitant.manualTimer > 0) {
     inhabitant.manualTimer -= 1;
@@ -272,28 +308,72 @@ export function updateManualControl(state: WorldState, inhabitant: Inhabitant): 
 
   if (inhabitant.manualTarget) {
     const target = inhabitant.manualTarget;
-    const dx = target.x - inhabitant.x;
-    const dz = target.z - inhabitant.z;
-    const distance = Math.hypot(dx, dz);
-    if (distance <= 0.05) {
+    const targetDistance = Math.hypot(target.x - inhabitant.x, target.z - inhabitant.z);
+    if (targetDistance <= 0.05) {
       inhabitant.x = target.x;
       inhabitant.z = target.z;
       inhabitant.manualTarget = null;
+      inhabitant.path = null;
+      inhabitant.pathIndex = 0;
       inhabitant.action = 'idle';
       return;
     }
+
+    if (inhabitant.path && inhabitant.pathIndex < inhabitant.path.length) {
+      const node = inhabitant.path[inhabitant.pathIndex];
+      if (moveManualNode(inhabitant, node)) inhabitant.pathIndex++;
+      inhabitant.action = 'wandering';
+      return;
+    }
+
+    const dx = target.x - inhabitant.x;
+    const dz = target.z - inhabitant.z;
+    const distance = Math.hypot(dx, dz);
     const step = Math.min(inhabitant.speed, distance);
-    inhabitant.facing = Math.atan2(dx, dz);
     const x = inhabitant.x + (dx / distance) * step;
     const z = inhabitant.z + (dz / distance) * step;
-    if (!isWalkable(state.tiles, state.width, state.height, Math.floor(x), Math.floor(z))) {
-      inhabitant.manualTarget = null;
-      inhabitant.action = 'idle';
-      inhabitant.lastThought = 'The way is blocked.';
+    const currentTileX = Math.floor(inhabitant.x);
+    const currentTileZ = Math.floor(inhabitant.z);
+    const nextTileX = Math.floor(x);
+    const nextTileZ = Math.floor(z);
+    const diagonalBlocked =
+      nextTileX !== currentTileX &&
+      nextTileZ !== currentTileZ &&
+      (!isWalkable(state.tiles, state.width, state.height, nextTileX, currentTileZ) ||
+        !isWalkable(state.tiles, state.width, state.height, currentTileX, nextTileZ));
+    if (
+      isWalkable(state.tiles, state.width, state.height, nextTileX, nextTileZ) &&
+      !diagonalBlocked
+    ) {
+      const reached = moveManualNode(inhabitant, target);
+      if (reached || targetDistance <= step + 0.05) {
+        inhabitant.x = target.x;
+        inhabitant.z = target.z;
+        inhabitant.manualTarget = null;
+        inhabitant.path = null;
+        inhabitant.pathIndex = 0;
+        inhabitant.action = 'idle';
+      }
       return;
     }
-    inhabitant.x = x;
-    inhabitant.z = z;
+
+    const path = findPath(state.tiles, state.width, state.height, inhabitant, target);
+    if (!path) {
+      inhabitant.manualTarget = null;
+      inhabitant.manualMove = null;
+      inhabitant.path = null;
+      inhabitant.pathIndex = 0;
+      inhabitant.action = 'idle';
+      inhabitant.lastThought = 'No safe route to that destination.';
+      return;
+    }
+    inhabitant.path = path;
+    inhabitant.pathIndex = 0;
+    if (path.length > 0) {
+      if (moveManualNode(inhabitant, path[0])) inhabitant.pathIndex = 1;
+    } else {
+      moveManualNode(inhabitant, target);
+    }
     inhabitant.action = 'wandering';
     return;
   }
@@ -309,7 +389,19 @@ export function updateManualControl(state: WorldState, inhabitant: Inhabitant): 
     const x = inhabitant.x + (dx / length) * inhabitant.speed;
     const z = inhabitant.z + (dz / length) * inhabitant.speed;
     inhabitant.facing = Math.atan2(dx, dz);
-    if (!isWalkable(state.tiles, state.width, state.height, Math.floor(x), Math.floor(z))) {
+    const currentTileX = Math.floor(inhabitant.x);
+    const currentTileZ = Math.floor(inhabitant.z);
+    const nextTileX = Math.floor(x);
+    const nextTileZ = Math.floor(z);
+    const diagonalBlocked =
+      nextTileX !== currentTileX &&
+      nextTileZ !== currentTileZ &&
+      (!isWalkable(state.tiles, state.width, state.height, nextTileX, currentTileZ) ||
+        !isWalkable(state.tiles, state.width, state.height, currentTileX, nextTileZ));
+    if (
+      !isWalkable(state.tiles, state.width, state.height, nextTileX, nextTileZ) ||
+      diagonalBlocked
+    ) {
       inhabitant.manualMove = null;
       inhabitant.action = 'idle';
       return;

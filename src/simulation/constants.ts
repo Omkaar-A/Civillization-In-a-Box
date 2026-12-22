@@ -1,6 +1,6 @@
 import type { BuildingType, Needs, Resources } from './types';
 
-export const WORLD_VERSION = 9;
+export const WORLD_VERSION = 10;
 
 export const TICKS_PER_DAY = 144;
 export const SIM_MINUTES_PER_TICK = 10;
@@ -34,13 +34,13 @@ export const INFECTION_SPREAD_CHANCE = 0.01;
 export const INFECTION_SPREAD_RADIUS = 2.5;
 export const INFECTION_HEALTH_RATE = 0.05;
 export const INFECTION_SEVERITY_GROWTH = 0.05;
-export const YEAR_TICKS = TICKS_PER_DAY * 2;
+export const YEAR_TICKS = TICKS_PER_DAY * 10;
 export const WORK_TICKS = 4;
 export const JOB_ASSIGN_INTERVAL = TICKS_PER_DAY;
 export const BUILD_DECISION_INTERVAL = 48;
 export const TRANSPORT_INTERVAL = 24;
 export const TRADE_INTERVAL = 48;
-export const BIRTH_INTERVAL = TICKS_PER_DAY;
+export const BIRTH_INTERVAL = TICKS_PER_DAY * 14;
 export const MAX_BIRTHS_PER_INTERVAL = 2;
 export const THINK_TICKS = 4;
 export const MANUAL_NUDGE_TICKS = 4;
@@ -55,7 +55,7 @@ export const INTERACTION_COOLDOWN = TICKS_PER_DAY * 2;
 export const ACTING_TICKS = 8;
 
 export const INITIAL_RESOURCES: Resources = {
-  food: 40,
+  food: 60,
   wood: 16,
   stone: 8,
   minerals: 0,

@@ -31,19 +31,45 @@ function defaultStats(): WorldStats {
   };
 }
 
+function isSaveSlot(value: unknown): value is SaveSlot {
+  if (!value || typeof value !== 'object') return false;
+  const slot = value as Partial<SaveSlot>;
+  return (
+    typeof slot.name === 'string' &&
+    typeof slot.savedAt === 'number' &&
+    Number.isFinite(slot.savedAt) &&
+    Number.isFinite(new Date(slot.savedAt).getTime()) &&
+    !!slot.state &&
+    typeof slot.state === 'object' &&
+    Array.isArray(slot.state.inhabitants)
+  );
+}
+
 function readAll(): Record<string, SaveSlot> {
   if (typeof localStorage === 'undefined') return {};
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Record<string, SaveSlot>) : {};
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const saves: Record<string, SaveSlot> = {};
+    for (const [name, slot] of Object.entries(parsed)) {
+      if (isSaveSlot(slot)) saves[name] = slot;
+    }
+    return saves;
   } catch {
     return {};
   }
 }
 
-function writeAll(saves: Record<string, SaveSlot>): void {
-  if (typeof localStorage === 'undefined') return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+function writeAll(saves: Record<string, SaveSlot>): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function clone<T>(value: T): T {
@@ -71,6 +97,12 @@ export function normalizeWorld(state: WorldState): WorldState {
   state.nextInteractionTick ??= 0;
   state.settlements ??= [];
   state.buildings ??= [];
+  state.tiles ??= [];
+  for (const tile of state.tiles) {
+    if (tile.type === 'forest' && tile.wood === undefined) tile.wood = 40;
+    if (tile.type === 'rock' && tile.stone === undefined) tile.stone = 60;
+    if (tile.fertility === undefined && tile.type !== 'water') tile.fertility = 0.8;
+  }
 
   if (state.settlements.length === 0 && state.inhabitants.length > 0) {
     const first = state.inhabitants[0];
@@ -130,7 +162,7 @@ export function normalizeWorld(state: WorldState): WorldState {
     inhabitant.actionTimer ??= 0;
   }
   ensureUniqueNames(state);
-  if (previousVersion < 2) assignJobs(state);
+  if (previousVersion < 10) assignJobs(state);
   return state;
 }
 
@@ -138,10 +170,16 @@ export function listSaves(): SaveSlot[] {
   return Object.values(readAll()).sort((a, b) => b.savedAt - a.savedAt);
 }
 
-export function saveGame(name: string, state: WorldState): void {
-  const saves = readAll();
-  saves[name] = { name, savedAt: Date.now(), state: clone(state) };
-  writeAll(saves);
+export function saveGame(name: string, state: WorldState): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  try {
+    const saves = readAll();
+    saves[trimmed] = { name: trimmed, savedAt: Date.now(), state: clone(state) };
+    return writeAll(saves);
+  } catch {
+    return false;
+  }
 }
 
 export function loadGame(name: string): WorldState | null {
@@ -160,12 +198,12 @@ export function renameSave(oldName: string, newName: string): boolean {
   if (!slot || !trimmed || (saves[trimmed] && trimmed !== oldName)) return false;
   delete saves[oldName];
   saves[trimmed] = { ...slot, name: trimmed };
-  writeAll(saves);
-  return true;
+  return writeAll(saves);
 }
 
-export function deleteSave(name: string): void {
+export function deleteSave(name: string): boolean {
   const saves = readAll();
+  if (!saves[name]) return false;
   delete saves[name];
-  writeAll(saves);
+  return writeAll(saves);
 }

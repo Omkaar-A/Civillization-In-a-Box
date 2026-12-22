@@ -6,8 +6,9 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import type { GraphicsQuality } from '../app/SimHost';
 
-export function QualityRenderer() {
+function PostProcessing({ quality }: { quality: GraphicsQuality }) {
   const { gl, scene, camera, size } = useThree();
   const bloom = useMemo(
     () => new UnrealBloomPass(new THREE.Vector2(1, 1), 0.22, 0.35, 0.85),
@@ -24,11 +25,12 @@ export function QualityRenderer() {
   }, [gl, scene, camera, bloom, sma]);
 
   useEffect(() => {
+    bloom.enabled = quality === 'high' || quality === 'ultra';
     composer.setPixelRatio(gl.getPixelRatio());
     composer.setSize(size.width, size.height);
     bloom.setSize(size.width, size.height);
     sma.setSize(size.width, size.height);
-  }, [composer, bloom, sma, gl, size.width, size.height]);
+  }, [composer, bloom, sma, gl, quality, size.width, size.height]);
 
   useEffect(
     () => () => {
@@ -42,4 +44,9 @@ export function QualityRenderer() {
   useFrame(() => composer.render(), 1);
 
   return null;
+}
+
+export function QualityRenderer({ quality }: { quality: GraphicsQuality }) {
+  if (quality === 'low') return null;
+  return <PostProcessing quality={quality} />;
 }

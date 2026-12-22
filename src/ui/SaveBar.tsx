@@ -10,6 +10,8 @@ export function SaveBar({ host }: { host: SimHost }) {
   const [saves, setSaves] = useState<SaveSlot[]>(() => listSaves());
   const [name, setName] = useState('My Civilization');
   const [seedInput, setSeedInput] = useState('');
+  const [notice, setNotice] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
   const refresh = () => setSaves(listSaves());
   const day = Math.floor(host.world.tick / TICKS_PER_DAY);
 
@@ -18,8 +20,15 @@ export function SaveBar({ host }: { host: SimHost }) {
   }, [day]);
 
   return (
-    <aside className="saved-worlds-sidebar panel" aria-label="Saved worlds">
-      <h2>Saved worlds</h2>
+    <aside className={`saved-worlds-sidebar panel${collapsed ? ' collapsed' : ''}`} aria-label="Saved worlds">
+      <div className="panel-heading">
+        <h2>Saved worlds</h2>
+        <button type="button" onClick={() => setCollapsed((value) => !value)} aria-expanded={!collapsed} aria-label="Toggle saved worlds">
+          {collapsed ? '+' : '−'}
+        </button>
+      </div>
+      {notice && <div className="save-notice" role="status">{notice}</div>}
+      {host.saveError && <div className="save-error" role="alert">{host.saveError}</div>}
       <div className="save-controls">
         <input
           value={name}
@@ -29,9 +38,16 @@ export function SaveBar({ host }: { host: SimHost }) {
         />
         <button
           onClick={() => {
-            if (!name.trim()) return;
-            host.save(name.trim());
-            refresh();
+            const trimmed = name.trim();
+            if (!trimmed) {
+              setNotice('Enter a save name first.');
+              return;
+            }
+            if (saves.some((slot) => slot.name === trimmed) && !window.confirm(`Overwrite “${trimmed}”?`)) return;
+            if (host.save(trimmed)) {
+              setNotice(`Saved “${trimmed}”.`);
+              refresh();
+            }
           }}
         >
           Save
@@ -45,8 +61,15 @@ export function SaveBar({ host }: { host: SimHost }) {
         />
         <button
           onClick={() => {
-            const seed = seedInput.trim() ? parseInt(seedInput, 10) || 1 : randomSeed();
+            const trimmed = seedInput.trim();
+            const seed = trimmed ? Number(trimmed) : randomSeed();
+            if (!Number.isSafeInteger(seed)) {
+              setNotice('Enter a whole-number world seed.');
+              return;
+            }
+            if (host.world.tick > 0 && !window.confirm('Start a new world? Save your current civilization first if needed.')) return;
             host.newWorld(seed);
+            setNotice('New world started.');
           }}
         >
           New World
@@ -57,15 +80,21 @@ export function SaveBar({ host }: { host: SimHost }) {
         {saves.map((slot) => (
           <div className="save-row" key={slot.name}>
             <span>
-              {slot.name} · Day {dayNumber(slot.state)} ·{' '}
-              {slot.state.inhabitants.filter((i) => i.alive).length} alive
+              {slot.name} · Day {dayNumber(slot.state)} · {slot.state.inhabitants.filter((i) => i.alive).length} alive
+              <time dateTime={new Date(slot.savedAt).toISOString()}>{new Date(slot.savedAt).toLocaleString()}</time>
             </span>
-            <button onClick={() => host.load(slot.name)}>Load</button>
+            <button
+              onClick={() => {
+                if (host.load(slot.name)) setNotice(`Loaded “${slot.name}”.`);
+              }}
+            >
+              Load
+            </button>
             <button
               onClick={() => {
                 const newName = window.prompt('Rename save', slot.name);
-                if (newName) {
-                  host.rename(slot.name, newName);
+                if (newName && host.rename(slot.name, newName)) {
+                  setNotice(`Renamed to “${newName.trim()}”.`);
                   refresh();
                 }
               }}
@@ -74,8 +103,11 @@ export function SaveBar({ host }: { host: SimHost }) {
             </button>
             <button
               onClick={() => {
-                host.delete(slot.name);
-                refresh();
+                if (!window.confirm(`Delete “${slot.name}”? This cannot be undone.`)) return;
+                if (host.delete(slot.name)) {
+                  setNotice(`Deleted “${slot.name}”.`);
+                  refresh();
+                }
               }}
             >
               Delete

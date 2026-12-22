@@ -17,6 +17,7 @@ import { interpretWithAI, isDeterministicPrompt, respondWithAIDialogue } from '.
 
 export type Speed = 0 | 1 | 2 | 4;
 export type CameraMode = 'third' | 'first' | 'back';
+export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
 
 export function randomSeed(): number {
   return Math.floor(Math.random() * 2147483647);
@@ -28,6 +29,7 @@ export class SimHost {
   selectedId: number | null = null;
   mindOpen = false;
   cameraMode: CameraMode = 'third';
+  quality: GraphicsQuality = 'high';
   viewYaw = 0;
   viewPitch = 0;
   version = 0;
@@ -37,6 +39,7 @@ export class SimHost {
   private thoughtRequest = 0;
   private dialogueRequest = 0;
   dialoguePending = false;
+  saveError: string | null = null;
 
   constructor(world: WorldState) {
     this.world = world;
@@ -102,6 +105,11 @@ export class SimHost {
     this.emit();
   }
 
+  setQuality(quality: GraphicsQuality): void {
+    this.quality = quality;
+    this.emit();
+  }
+
   look(dx: number, dy: number): void {
     this.viewYaw -= dx * 0.005;
     this.viewPitch = Math.max(-1.2, Math.min(1.2, this.viewPitch - dy * 0.005));
@@ -142,12 +150,14 @@ export class SimHost {
 
   moveSelected(forward: number, strafe: number): void {
     if (this.selectedId === null) return;
-    const sin = Math.sin(this.viewYaw);
-    const cos = Math.cos(this.viewYaw);
+    const inhabitant = this.world.inhabitants[this.selectedId];
+    if (!inhabitant?.alive) return;
+    const yaw = this.cameraMode === 'first' ? this.viewYaw : inhabitant.facing;
+    const sin = Math.sin(yaw);
+    const cos = Math.cos(yaw);
     const x = sin * forward - cos * strafe;
     const z = cos * forward + sin * strafe;
-    const inhabitant = this.world.inhabitants[this.selectedId];
-    if (inhabitant?.alive) setManualDirection(inhabitant, x, z, MANUAL_NUDGE_TICKS);
+    setManualDirection(inhabitant, x, z, MANUAL_NUDGE_TICKS);
     this.emit();
   }
 
@@ -240,7 +250,7 @@ export class SimHost {
       const previousTick = this.world.tick;
       stepWorld(this.world);
       if (Math.floor(this.world.tick / TICKS_PER_DAY) > Math.floor(previousTick / TICKS_PER_DAY)) {
-        saveGame('Auto-save', this.world);
+        if (!saveGame('Auto-save', this.world)) this.saveError = 'Auto-save failed: browser storage is unavailable or full.';
       }
       this.acc -= TICK_MS;
       steps++;
@@ -264,20 +274,34 @@ export class SimHost {
 
   load(name: string): boolean {
     const state = loadGame(name);
-    if (!state) return false;
+    if (!state) {
+      this.saveError = 'Could not load that save. It may be missing or corrupted.';
+      this.emit();
+      return false;
+    }
+    this.saveError = null;
     this.replaceWorld(state);
     return true;
   }
 
-  save(name: string): void {
-    saveGame(name, this.world);
+  save(name: string): boolean {
+    const saved = saveGame(name, this.world);
+    this.saveError = saved ? null : 'Could not save: browser storage is unavailable or full.';
+    this.emit();
+    return saved;
   }
 
-  delete(name: string): void {
-    deleteSave(name);
+  delete(name: string): boolean {
+    const deleted = deleteSave(name);
+    this.saveError = deleted ? null : 'Could not delete that save.';
+    this.emit();
+    return deleted;
   }
 
   rename(oldName: string, newName: string): boolean {
-    return renameSave(oldName, newName);
+    const renamed = renameSave(oldName, newName);
+    this.saveError = renamed ? null : 'Could not rename that save. Choose a unique, non-empty name.';
+    this.emit();
+    return renamed;
   }
 }

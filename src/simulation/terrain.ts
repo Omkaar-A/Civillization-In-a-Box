@@ -56,6 +56,10 @@ export function generateTiles(width: number, height: number, holder: RngHolder):
       type,
       hasPlant,
       food: hasPlant ? nextInt(holder, 3, FOOD_MAX) : 0,
+      wood: type === 'forest' ? nextInt(holder, 24, 60) : undefined,
+      stone: type === 'rock' ? nextInt(holder, 36, 90) : undefined,
+      minerals: type === 'rock' && nextFloat(holder) < 0.35 ? nextInt(holder, 8, 24) : undefined,
+      fertility: type === 'water' ? undefined : 0.65 + nextFloat(holder) * 0.35,
     };
   });
 }

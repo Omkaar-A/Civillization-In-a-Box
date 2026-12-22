@@ -208,7 +208,7 @@ function workTarget(state: WorldState, inh: Inhabitant): number {
     case 'forager':
       return nearestTile(state.tiles, state.width, state.height, inh, (tile) => tile.hasPlant && tile.food > 0);
     case 'woodcutter':
-      return nearestTile(state.tiles, state.width, state.height, inh, (tile) => tile.type === 'forest');
+      return nearestTile(state.tiles, state.width, state.height, inh, (tile) => tile.type === 'forest' && (tile.wood ?? 0) > 0);
     case 'builder': {
       const assigned = getBuilding(state, inh.workBuildingId);
       if (assigned && !assigned.complete && assigned.settlementId === settlement.id) return assigned.tileIndex;
@@ -226,10 +226,16 @@ function workTarget(state: WorldState, inh: Inhabitant): number {
       }
       return best;
     }
+    case 'miner': {
+      const building = getBuilding(state, inh.workBuildingId);
+      if (!building?.complete || building.settlementId !== settlement.id) return -1;
+      const tile = state.tiles[building.tileIndex];
+      const available = building.type === 'quarry' ? tile?.stone : tile?.minerals;
+      return available && available > 0 ? building.tileIndex : -1;
+    }
     case 'farmer':
     case 'artisan':
     case 'energyWorker':
-    case 'miner':
     case 'scholar': {
       const building = getBuilding(state, inh.workBuildingId);
       if (building?.complete && building.settlementId === settlement.id) return building.tileIndex;
@@ -344,15 +350,15 @@ function arrive(state: WorldState, inh: Inhabitant): void {
 }
 
 function decide(state: WorldState, inh: Inhabitant): void {
-  if (inh.needs.water < 30) {
+  if (inh.needs.water < 20) {
     ensureSeek(state, inh, 'water');
     return;
   }
-  if (inh.needs.food < 30) {
+  if (inh.needs.food < 20) {
     ensureSeek(state, inh, 'food');
     return;
   }
-  if (inh.needs.rest < 25 || (isNight(state) && inh.needs.rest < 70)) {
+  if (inh.needs.rest < 15 || (isNight(state) && inh.needs.rest < 70)) {
     inh.action = 'sleeping';
     inh.path = null;
     return;
@@ -481,9 +487,9 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
       inh.action === 'seekingFood' ||
       inh.action === 'seekingWater';
     const needsUrgent =
-      inh.needs.water < 30 ||
-      inh.needs.food < 30 ||
-      inh.needs.rest < 25 ||
+      inh.needs.water < 20 ||
+      inh.needs.food < 20 ||
+      inh.needs.rest < 15 ||
       (isNight(state) && inh.needs.rest < 70);
     if (needsUrgent && !needsAction) {
       decide(state, inh);
@@ -530,9 +536,9 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
     }
     case 'working': {
       const urgent =
-        inh.needs.water < 30 ||
-        inh.needs.food < 30 ||
-        inh.needs.rest < 25 ||
+        inh.needs.water < 20 ||
+        inh.needs.food < 20 ||
+        inh.needs.rest < 15 ||
         (isNight(state) && inh.needs.rest < 70);
       if (urgent) {
         inh.action = 'wandering';

@@ -3,6 +3,9 @@ import logging
 import math
 import os
 import re
+import time
+from collections import deque
+from threading import Lock
 from urllib import error, request
 
 from fastapi import FastAPI, Request
@@ -12,11 +15,28 @@ from fastapi.responses import JSONResponse
 
 ACTIONS = {'eat', 'drink', 'sleep', 'work', 'wander', 'stop', 'move', 'act'}
 DIALOGUE_SENTIMENTS = {'positive', 'negative', 'neutral'}
+RATE_LIMIT_WINDOW_SECONDS = 60
+RATE_LIMIT_MAX_REQUESTS = 30
+GROQ_TIMEOUT_SECONDS = 5
+_rate_limits = {}
+_rate_limit_lock = Lock()
 logger = logging.getLogger(__name__)
 
 
 class GroqError(RuntimeError):
     pass
+
+
+def rate_limit_exceeded(client: str) -> bool:
+    now = time.monotonic()
+    with _rate_limit_lock:
+        entries = _rate_limits.setdefault(client, deque())
+        while entries and now - entries[0] >= RATE_LIMIT_WINDOW_SECONDS:
+            entries.popleft()
+        if len(entries) >= RATE_LIMIT_MAX_REQUESTS:
+            return True
+        entries.append(now)
+        return False
 
 
 ALLOWED_ORIGINS = set(
@@ -115,7 +135,7 @@ def call_groq(prompt, context, dialogue_question=None):
         method='POST',
     )
     try:
-        with request.urlopen(api_request, timeout=20) as response:
+        with request.urlopen(api_request, timeout=GROQ_TIMEOUT_SECONDS) as response:
             data = json.loads(response.read().decode('utf-8'))
     except error.HTTPError as exc:
         logger.error('Groq HTTP %s: %s', exc.code, exc.reason)
@@ -162,10 +182,20 @@ def origin_allowed(request):
 async def interpret(request: Request):
     if not origin_allowed(request):
         return JSONResponse({'error': 'Forbidden'}, status_code=403)
+    client = request.client.host if request.client else 'unknown'
+    if rate_limit_exceeded(client):
+        return JSONResponse(
+            {'error': 'Too many requests. Try again later.'},
+            status_code=429,
+            headers={'Retry-After': str(RATE_LIMIT_WINDOW_SECONDS)},
+        )
     if not os.environ.get('GROQ_API_KEY'):
         return JSONResponse({'error': 'AI backend is not configured'}, status_code=503)
 
-    length = int(request.headers.get('content-length', '0'))
+    try:
+        length = int(request.headers.get('content-length', '0'))
+    except (TypeError, ValueError):
+        return JSONResponse({'error': 'Invalid request'}, status_code=400)
     if length <= 0:
         return JSONResponse({'error': 'Invalid request'}, status_code=400)
     if length > 4096:

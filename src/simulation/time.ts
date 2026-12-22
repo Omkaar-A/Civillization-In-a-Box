@@ -1,4 +1,4 @@
-import { SIM_MINUTES_PER_TICK, TICKS_PER_DAY } from './constants';
+import { SIM_MINUTES_PER_TICK, TICKS_PER_DAY, YEAR_TICKS } from './constants';
 import type { WorldState } from './types';
 
 export function timeOfDay(tick: number): number {
@@ -15,6 +15,10 @@ export function isNight(state: WorldState): boolean {
 
 export function dayNumber(state: WorldState): number {
   return Math.floor(state.tick / TICKS_PER_DAY) + 1;
+}
+
+export function yearNumber(state: WorldState): number {
+  return Math.floor(state.tick / YEAR_TICKS) + 1;
 }
 
 export function timeString(state: WorldState): string {

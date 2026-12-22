@@ -149,17 +149,28 @@ export function nearestTile(
   from: Point,
   predicate: (tile: Tile, x: number, z: number) => boolean,
 ): number {
-  let best = -1;
-  let bestDist = Infinity;
-  for (let z = 0; z < height; z++) {
-    for (let x = 0; x < width; x++) {
-      if (!predicate(tiles[z * width + x], x, z)) continue;
-      const d = (x + 0.5 - from.x) ** 2 + (z + 0.5 - from.z) ** 2;
-      if (d < bestDist) {
-        bestDist = d;
-        best = z * width + x;
+  const centerX = Math.floor(from.x);
+  const centerZ = Math.floor(from.z);
+  const search = (radius: number): number => {
+    let best = -1;
+    let bestDist = Infinity;
+    const minX = Math.max(0, centerX - radius);
+    const maxX = Math.min(width - 1, centerX + radius);
+    const minZ = Math.max(0, centerZ - radius);
+    const maxZ = Math.min(height - 1, centerZ + radius);
+    for (let z = minZ; z <= maxZ; z++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (!predicate(tiles[z * width + x], x, z)) continue;
+        const d = (x + 0.5 - from.x) ** 2 + (z + 0.5 - from.z) ** 2;
+        if (d > radius * radius) continue;
+        if (d < bestDist) {
+          bestDist = d;
+          best = z * width + x;
+        }
       }
     }
-  }
-  return best;
+    return best;
+  };
+  const nearby = search(6);
+  return nearby >= 0 ? nearby : search(width + height);
 }

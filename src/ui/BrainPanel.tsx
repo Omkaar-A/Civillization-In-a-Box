@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { SimHost } from '../app/SimHost';
 import type { Inhabitant } from '../simulation/types';
 import { DialogueBox } from './DialogueBox';
+import { BodyControls } from './BodyControls';
 
 export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabitant; onClose: () => void }) {
   const [prompt, setPrompt] = useState('');
@@ -41,17 +42,7 @@ export function BrainPanel({ host, inh, onClose }: { host: SimHost; inh: Inhabit
         <button type="submit" disabled={!inh.alive || !prompt.trim()}>Think</button>
         </form>
       )}
-      <div className="body-controls">
-        <span>Body control</span>
-        <div className="direction-pad">
-          <button onClick={() => host.moveSelected(1, 0)} aria-label="Move forward">↑</button>
-          <button onClick={() => host.moveSelected(0, -1)} aria-label="Move left">←</button>
-          <button onClick={() => host.moveSelected(-1, 0)} aria-label="Move backward">↓</button>
-          <button onClick={() => host.moveSelected(0, 1)} aria-label="Move right">→</button>
-        </div>
-        <button onClick={() => host.stopBody()} disabled={!inh.alive}>Stop</button>
-        <button onClick={() => host.releaseBody()} disabled={!inh.alive}>Release</button>
-      </div>
+      <BodyControls host={host} inhabitant={inh} />
       <div className="detail-row">
         {inh.alive
           ? inh.playerControlled
