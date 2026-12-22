@@ -94,7 +94,18 @@ def call_groq(prompt, context):
             data = json.loads(response.read().decode('utf-8'))
     except error.HTTPError as exc:
         logger.error('Groq HTTP %s: %s', exc.code, exc.reason)
-        raise GroqError(f'Groq returned HTTP {exc.code}') from exc
+        detail = ''
+        try:
+            payload = json.loads(exc.read().decode('utf-8'))
+            error_detail = payload.get('error') if isinstance(payload, dict) else None
+            if isinstance(error_detail, dict):
+                detail = error_detail.get('message', '')
+            elif isinstance(error_detail, str):
+                detail = error_detail
+        except Exception:
+            pass
+        suffix = f': {detail.strip()[:200]}' if detail.strip() else ''
+        raise GroqError(f'Groq returned HTTP {exc.code}{suffix}') from exc
     except error.URLError as exc:
         logger.error('Groq connection failed: %s', exc.reason)
         raise GroqError('Could not connect to Groq') from exc
