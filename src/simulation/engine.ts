@@ -7,7 +7,6 @@ import {
 import { updateRivalRelations } from './civilization';
 import { updateEconomy } from './economy';
 import { updateDialogue } from './dialogue';
-import { updateDiseases } from './disease';
 import { updateGrowth } from './growth';
 import { recordHistory, updateHistory } from './history';
 import { createInhabitant, stepInhabitant } from './population';
@@ -181,7 +180,6 @@ export function stepWorld(state: WorldState): void {
   if (state.environmentHealth < 90) state.environmentHealth = Math.min(90, state.environmentHealth + 0.001);
   updateSettlements(state);
   if (state.tick % JOB_ASSIGN_INTERVAL === 0 || state.jobsDirty) assignJobs(state);
-  updateDiseases(state);
   for (const inhabitant of state.inhabitants) {
     stepInhabitant(state, inhabitant);
   }

@@ -32,7 +32,7 @@ An original civilization simulation game. The player oversees a tiny living civi
 - Automatic daily autosaves, automatic resume from the latest autosave, named saves, renaming, deletion confirmation, migration for older save files, storage-error feedback, and collapsible saved-worlds and civilization panels with responsive layouts
 - **Enter mind:** select an inhabitant and click **Enter mind**, or click their head in 3D. This switches to a first-person, eye-level camera; drag the 3D view to look around. Use WASD or arrow keys for movement, with Stop and Release Control actions in the Mind Overlay. Manual destinations use obstacle-aware pathfinding.
 - Marriage requires opposite genders, unrelated partners, and ages 20–29 for new partnerships; established marriages persist until an 80+ couple faces hardship
-- Inhabitants age, spread infections, and die from illness after 80; younger people can recover from infections.
+- Inhabitants age and die naturally; infection and virus mechanics are disabled
 - Settlements build and upgrade towers as their population grows, and every inhabitant receives a unique, gender-appropriate first name.
 - Type a thought such as `eat`, `work`, `sleep`, `marry`, `marry with <name>`, `wander`, `go north`, or `go to 10,12`; known commands execute immediately, while natural-language prompts can use AI with deterministic fallback
 - Use the direction buttons to move the inhabitant’s body directly, **Stop** to halt, or **Release** to return to autonomous behavior

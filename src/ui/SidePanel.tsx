@@ -64,11 +64,6 @@ function SelectedDetail({
             Education {Math.round(inh.education)}% · Partner {partner?.name ?? 'None'}
           </div>
           <NeedBar label="Health" value={inh.health} className="rest" />
-          {inh.infection > 0 && (
-            <div className="detail-row">
-              Infection: {inh.virusName ?? 'Unknown'} · {Math.round(inh.infection)}%
-            </div>
-          )}
           <NeedBar label="Food" value={inh.needs.food} className="food" />
           <NeedBar label="Water" value={inh.needs.water} className="water" />
           <NeedBar label="Rest" value={inh.needs.rest} className="rest" />

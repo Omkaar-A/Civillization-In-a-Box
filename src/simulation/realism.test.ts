@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDING_DEFS } from './constants';
-import { updateDiseases } from './disease';
+import { normalizeWorld } from './save';
 import { createWorld, stepWorld } from './engine';
 import { createInhabitant } from './population';
 import { housingCapacity, maybeBuild } from './settlement';
@@ -103,21 +103,46 @@ describe('realistic civilization rules', () => {
     expect(tower!.complete).toBe(false);
   });
 
-  it('spreads viruses between nearby people', () => {
+  it('clears infections when loading a world', () => {
     const state = createWorld(62, 16, 16, 2);
+    const [source, target] = state.inhabitants;
+    source.infection = 100;
+    source.virusName = 'Test virus';
+    target.infection = 50;
+    target.virusName = 'Another virus';
+
+    normalizeWorld(state);
+
+    expect(source.infection).toBe(0);
+    expect(source.virusName).toBeNull();
+    expect(target.infection).toBe(0);
+    expect(target.virusName).toBeNull();
+  });
+
+  it('does not spread infections between nearby people', () => {
+    const state = createWorld(63, 16, 16, 2);
     const [source, target] = state.inhabitants;
     source.infection = 100;
     source.virusName = 'Test virus';
     source.x = target.x;
     source.z = target.z;
 
-    for (let i = 0; i < 1000 && target.infection === 0; i++) updateDiseases(state);
-    expect(target.infection).toBeGreaterThan(0);
-    expect(target.virusName).toBe('Test virus');
+    for (let i = 0; i < 1000; i++) {
+      for (const inhabitant of state.inhabitants) {
+        inhabitant.needs = { food: 100, water: 100, rest: 100 };
+        inhabitant.action = 'idle';
+        inhabitant.actionTimer = 9999;
+      }
+      stepWorld(state);
+    }
+
+    expect(target.infection).toBe(0);
+    expect(target.virusName).toBeNull();
+    expect(state.events.some((event) => event.type === 'infection')).toBe(false);
   });
 
-  it('kills people from infections and records the death', () => {
-    const state = createWorld(63, 16, 16, 1);
+  it('does not kill people from infections', () => {
+    const state = createWorld(64, 16, 16, 1);
     const inhabitant = state.inhabitants[0];
     inhabitant.ageYears = 85;
     inhabitant.infection = 50;
@@ -128,8 +153,9 @@ describe('realistic civilization rules', () => {
     inhabitant.actionTimer = 9999;
 
     stepWorld(state);
-    expect(inhabitant.alive).toBe(false);
-    expect(state.stats.deaths).toBe(1);
-    expect(state.events.some((event) => event.type === 'death' && event.title === 'Death from illness')).toBe(true);
+
+    expect(inhabitant.alive).toBe(true);
+    expect(state.stats.deaths).toBe(0);
+    expect(state.events.some((event) => event.title === 'Death from illness')).toBe(false);
   });
 });

@@ -138,8 +138,6 @@ function shouldDivorce(state: WorldState, first: Inhabitant, second: Inhabitant)
   return (
     first.health < 50 ||
     second.health < 50 ||
-    first.infection > 0 ||
-    second.infection > 0 ||
     averageNeeds < 35 ||
     affinity(first, second) < 20 ||
     (settlement?.happiness ?? 100) < 40 ||
