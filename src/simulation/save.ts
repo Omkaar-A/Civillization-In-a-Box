@@ -151,8 +151,8 @@ export function normalizeWorld(state: WorldState): WorldState {
     inhabitant.actionText ??= '';
     inhabitant.needs ??= { food: 80, water: 80, rest: 80 };
     inhabitant.health ??= 100;
-    inhabitant.infection ??= 0;
-    inhabitant.virusName ??= null;
+    inhabitant.infection = 0;
+    inhabitant.virusName = null;
     inhabitant.alive ??= true;
     inhabitant.path ??= null;
     inhabitant.pathIndex ??= 0;

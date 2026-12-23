@@ -447,14 +447,11 @@ export function stepInhabitant(state: WorldState, inh: Inhabitant): void {
       inh.partnerId = null;
     }
     state.stats.deaths++;
-    const illness = inh.infection > 0;
     recordEvent(
       state,
       'death',
-      illness ? 'Death from illness' : 'Death',
-      illness
-        ? `${inh.name} died at age ${inh.ageYears.toFixed(1)} from ${inh.virusName ?? 'an infection'}.`
-        : `${inh.name} died at age ${inh.ageYears.toFixed(1)}.`,
+      'Death',
+      `${inh.name} died at age ${inh.ageYears.toFixed(1)}.`,
       inh.settlementId,
     );
     return;
