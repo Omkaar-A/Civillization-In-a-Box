@@ -22,7 +22,7 @@ export function MindOverlay({ host }: { host: SimHost }) {
         d: [0, -1],
         arrowright: [0, -1],
       };
-      const movement = movements[event.key.toLowerCase()];
+      const movement = movements[event.key.toLowerCase()] ?? movements[event.code.toLowerCase().replace(/^key/, '')];
       if (!movement) return;
       event.preventDefault();
       host.moveSelected(movement[0], movement[1]);
