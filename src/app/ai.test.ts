@@ -91,7 +91,25 @@ describe('AI interpretation', () => {
   it('keeps deterministic commands off the AI request path', () => {
     expect(isDeterministicPrompt('eat')).toBe(true);
     expect(isDeterministicPrompt('go to 5,6')).toBe(true);
+    expect(isDeterministicPrompt('dance')).toBe(false);
     expect(isDeterministicPrompt('dance around the box')).toBe(false);
+  });
+
+  it('uses AI for an unrecognized single-word action', async () => {
+    vi.stubEnv('VITE_AI_ENDPOINT', 'http://ai.test/interpret');
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({ action: 'act', actionText: 'dance' }),
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    const host = new SimHost(createWorld(54, 16, 16, 1));
+    host.enterMind(0);
+
+    await host.submitThought('dance');
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(host.world.inhabitants[0].action).toBe('acting');
+    expect(host.world.inhabitants[0].actionText).toBe('dance');
   });
 
   it('applies an AI dialogue response through the host', async () => {

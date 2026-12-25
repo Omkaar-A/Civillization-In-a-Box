@@ -25,12 +25,7 @@ const KNOWN_COMMAND = /^(stop|halt|freeze|sleep|nap|bed|rest|eat|food|hungry|dri
 export function isDeterministicPrompt(prompt: string): boolean {
   const text = prompt.trim();
   if (!text) return true;
-  return (
-    COORDINATES.test(text) ||
-    /^[a-z]+$/i.test(text) ||
-    KNOWN_COMMAND.test(text) ||
-    /^do\s+/i.test(text)
-  );
+  return COORDINATES.test(text) || KNOWN_COMMAND.test(text) || /^do\s+/i.test(text);
 }
 
 async function requestAI(body: Record<string, unknown>): Promise<unknown | null> {

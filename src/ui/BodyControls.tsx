@@ -36,9 +36,9 @@ export function BodyControls({ host, inhabitant }: { host: SimHost; inhabitant: 
       </div>
       <div className="direction-pad" aria-label="Movement controls">
         <button type="button" disabled={!inhabitant.alive} onClick={() => host.moveSelected(1, 0)} aria-label="Move forward">↑</button>
-        <button type="button" disabled={!inhabitant.alive} onClick={() => host.moveSelected(0, -1)} aria-label="Move left">←</button>
+        <button type="button" disabled={!inhabitant.alive} onClick={() => host.moveSelected(0, 1)} aria-label="Move left">←</button>
         <button type="button" disabled={!inhabitant.alive} onClick={() => host.moveSelected(-1, 0)} aria-label="Move backward">↓</button>
-        <button type="button" disabled={!inhabitant.alive} onClick={() => host.moveSelected(0, 1)} aria-label="Move right">→</button>
+        <button type="button" disabled={!inhabitant.alive} onClick={() => host.moveSelected(0, -1)} aria-label="Move right">→</button>
       </div>
       <div className="mind-control-actions">
         <button type="button" disabled={!inhabitant.alive} onClick={() => host.stopBody()}>Stop</button>
